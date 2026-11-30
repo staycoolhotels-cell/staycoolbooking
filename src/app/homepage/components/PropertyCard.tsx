@@ -110,9 +110,49 @@ const PropertyCard = ({
 
         {/* Badges Overlay (Top Row) */}
         <div className="absolute top-2 sm:top-3 left-2 sm:left-3 right-2 sm:right-3 z-20 flex justify-between items-center pointer-events-none">
-          {/* Left: Guest Favourite (if active) */}
-          <div className="flex items-center gap-1">
-            {isGuestFavourite && (
+          {/* Left: Animated Discount Badge (or Guest Favourite) */}
+          <div className="flex items-center gap-1.5 pointer-events-auto">
+            {property.discountPercent !== undefined && property.discountPercent > 0 ? (
+              <motion.div
+                animate={{
+                  scale: [1, 1.03, 1],
+                  boxShadow: [
+                    "0 0 8px rgba(16, 185, 129, 0.35)",
+                    "0 0 20px rgba(16, 185, 129, 0.8)",
+                    "0 0 8px rgba(16, 185, 129, 0.35)"
+                  ]
+                }}
+                transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
+                className="relative overflow-hidden bg-gradient-to-r from-zinc-950/95 via-emerald-950/85 to-zinc-950/95 backdrop-blur-xl border border-emerald-400/60 rounded-full px-2.5 sm:px-3 py-1 flex items-center gap-1.5 whitespace-nowrap shrink-0 shadow-lg cursor-pointer"
+              >
+                {/* Laser Light Sweep Shimmer Animation */}
+                <motion.div
+                  className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-emerald-300/40 to-transparent skew-x-12 pointer-events-none"
+                  animate={{ translateX: ["-100%", "200%"] }}
+                  transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut", repeatDelay: 0.8 }}
+                />
+
+                {/* Pulsing Live Beacon Dot */}
+                <span className="relative flex h-2 w-2 shrink-0">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                  <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400 shadow-[0_0_6px_#34d399]"></span>
+                </span>
+
+                {/* Swaying Lightning Bolt Accent */}
+                <motion.span
+                  animate={{ rotate: [-6, 6, -6], scale: [1, 1.15, 1] }}
+                  transition={{ duration: 1.6, repeat: Infinity, ease: "easeInOut" }}
+                  className="text-amber-400 text-[10px] sm:text-xs shrink-0 select-none inline-block"
+                >
+                  ⚡
+                </motion.span>
+
+                {/* Animated Text */}
+                <span className="text-white font-black text-[9px] sm:text-[11px] tracking-wider uppercase">
+                  {property.discountPercent}% <span className="text-emerald-400 font-extrabold">OFF</span>
+                </span>
+              </motion.div>
+            ) : isGuestFavourite ? (
               <motion.div
                 initial={{ x: -10, opacity: 0 }}
                 animate={{ x: 0, opacity: 1 }}
@@ -124,22 +164,11 @@ const PropertyCard = ({
                   <span className="sm:hidden">Top</span>
                 </span>
               </motion.div>
-            )}
+            ) : null}
           </div>
 
-          {/* Right: Discount Badge + Wishlist Heart (Side-by-side) */}
-          <div className="flex items-center gap-1.5 pointer-events-auto">
-            {property.discountPercent !== undefined && property.discountPercent > 0 && (
-              <motion.div
-                initial={{ scale: 0.85, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                className="bg-[#00e599] text-black font-black text-[9px] sm:text-[11px] px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-lg shadow-xl flex items-center gap-1 whitespace-nowrap shrink-0 border border-emerald-400/60"
-              >
-                <Icon name="TagIcon" size={10} className="text-black shrink-0" />
-                <span className="tracking-tight">{property.discountPercent}% OFF</span>
-              </motion.div>
-            )}
-
+          {/* Right: Wishlist Heart */}
+          <div className="pointer-events-auto">
             <button
               onClick={(e) => {
                 e.stopPropagation();
