@@ -61,6 +61,9 @@ interface PropertyForCard {
   location: string;
   type: string;
   price: number;
+  discountPercent?: number;
+  discountedPrice?: number;
+  discountLabel?: string;
   rating: number;
   reviews: number;
   images: { url: string; alt: string }[];
@@ -98,12 +101,56 @@ const mapPropertyForCard = (property: Property): PropertyForCard => {
     }
   }
 
+  // Extract active discounts from room_type_amenities._discounts or discounts
+  const rawDiscounts = (property.room_type_amenities as any)?._discounts || (property as any)?.discounts;
+  let discountPercent = 0;
+  let discountLabel = '';
+
+  if (rawDiscounts && typeof rawDiscounts === 'object') {
+    if (rawDiscounts.festival?.enabled && Number(rawDiscounts.festival?.percentage) > discountPercent) {
+      discountPercent = Number(rawDiscounts.festival.percentage);
+      discountLabel = `${discountPercent}% Off during ${rawDiscounts.festival.festivalName || 'Festival'}`;
+    }
+    if (rawDiscounts.longStay?.enabled && Number(rawDiscounts.longStay?.percentage) > discountPercent) {
+      discountPercent = Number(rawDiscounts.longStay.percentage);
+      discountLabel = `${discountPercent}% Off for ${rawDiscounts.longStay.minNights || 7}+ nights`;
+    }
+    if (rawDiscounts.earlyBird?.enabled && Number(rawDiscounts.earlyBird?.percentage) > discountPercent) {
+      discountPercent = Number(rawDiscounts.earlyBird.percentage);
+      discountLabel = `${discountPercent}% Off Advance Booking`;
+    }
+    if (rawDiscounts.specialOffer?.enabled) {
+      if (rawDiscounts.specialOffer.type === 'percentage') {
+        const pct = Number(rawDiscounts.specialOffer.value) || 0;
+        if (pct > discountPercent) {
+          discountPercent = pct;
+          discountLabel = `${pct}% Off Limited Offer`;
+        }
+      } else {
+        const fixedVal = Number(rawDiscounts.specialOffer.value) || 0;
+        const equivPct = Math.round((fixedVal / (displayPrice || 1)) * 100);
+        if (equivPct > discountPercent) {
+          discountPercent = Math.min(90, equivPct);
+          discountLabel = `₹${fixedVal} Off Special Offer`;
+        }
+      }
+    }
+  }
+
+  discountPercent = Math.min(90, Math.max(0, discountPercent));
+  const discountedPrice = discountPercent > 0 
+    ? Math.max(1, Math.round(displayPrice * (1 - discountPercent / 100))) 
+    : displayPrice;
+
   return {
     id: property.id,
     title: property.title || property.name,
     location: property.location,
     type: property.tier || 'Elite',
     price: displayPrice,
+    discountPercent,
+    discountedPrice,
+    discountLabel,
     rating: parseFloat((Math.random() * (5.0 - 4.0) + 4.0).toFixed(2)), // Random rating 4.0-5.0
     reviews: Math.floor(Math.random() * 200) + 10, // Random reviews
     images: displayImages,

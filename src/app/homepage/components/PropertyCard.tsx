@@ -21,6 +21,9 @@ interface PropertyCardProps {
     location: string;
     type: string;
     price: number;
+    discountPercent?: number;
+    discountedPrice?: number;
+    discountLabel?: string;
     rating: number;
     reviews: number;
     images: { url: string; alt: string }[];
@@ -126,26 +129,39 @@ const PropertyCard = ({
             </div>
           </div>
 
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              e.preventDefault();
-              onSaveProperty(property.id);
-            }}
-            aria-label={isSaved ? "Remove from wishlist" : "Save to wishlist"}
-            aria-pressed={isSaved}
-            className="pointer-events-auto p-1.5 sm:p-2.5 rounded-full bg-black/20 backdrop-blur-xl border border-white/10 hover:bg-white/10 transition-all duration-300 hover:scale-110 active:scale-90 group/heart"
-          >
-            <Icon
-              name="HeartIcon"
-              size={18}
-              variant={isSaved ? 'solid' : 'outline'}
-              className={cn(
-                "transition-all duration-300",
-                isSaved ? 'text-rose-500 scale-110 filter drop-shadow-[0_0_8px_rgba(244,63,94,0.4)]' : 'text-white/80 group-hover/heart:text-rose-400'
-              )}
-            />
-          </button>
+          <div className="flex flex-col items-end gap-1.5 pointer-events-auto">
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                e.preventDefault();
+                onSaveProperty(property.id);
+              }}
+              aria-label={isSaved ? "Remove from wishlist" : "Save to wishlist"}
+              aria-pressed={isSaved}
+              className="p-1.5 sm:p-2.5 rounded-full bg-black/20 backdrop-blur-xl border border-white/10 hover:bg-white/10 transition-all duration-300 hover:scale-110 active:scale-90 group/heart"
+            >
+              <Icon
+                name="HeartIcon"
+                size={18}
+                variant={isSaved ? 'solid' : 'outline'}
+                className={cn(
+                  "transition-all duration-300",
+                  isSaved ? 'text-rose-500 scale-110 filter drop-shadow-[0_0_8px_rgba(244,63,94,0.4)]' : 'text-white/80 group-hover/heart:text-rose-400'
+                )}
+              />
+            </button>
+
+            {property.discountPercent !== undefined && property.discountPercent > 0 && (
+              <motion.div
+                initial={{ scale: 0.8, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                className="bg-emerald-500 text-black font-black text-[9px] sm:text-[11px] px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-lg shadow-xl flex items-center gap-1 border border-emerald-400/50"
+              >
+                <Icon name="TagIcon" size={10} className="text-black" />
+                <span>{property.discountPercent}% OFF</span>
+              </motion.div>
+            )}
+          </div>
         </div>
       </div>
 
@@ -182,13 +198,28 @@ const PropertyCard = ({
 
         <div className="flex justify-between items-center">
           <div className="flex flex-col">
-            <div className="flex items-baseline gap-1">
-              <span className="text-sm sm:text-lg font-black text-white tracking-tighter">
-                ₹{property.price.toLocaleString('en-IN')}
+            <div className="flex items-baseline gap-1.5">
+              {property.discountPercent !== undefined && property.discountPercent > 0 && (
+                <span className="text-[11px] sm:text-xs font-semibold text-zinc-500 line-through">
+                  ₹{property.price.toLocaleString('en-IN')}
+                </span>
+              )}
+              <span className={cn(
+                "text-sm sm:text-lg font-black tracking-tighter",
+                property.discountPercent && property.discountPercent > 0 ? "text-emerald-400" : "text-white"
+              )}>
+                ₹{(property.discountedPrice || property.price).toLocaleString('en-IN')}
               </span>
               <span className="text-zinc-500 text-[8px] sm:text-[9px] font-medium">/ night</span>
             </div>
-            <p className="text-[7px] sm:text-[8px] text-zinc-500 font-medium line-clamp-1">Excl. taxes</p>
+            {property.discountPercent !== undefined && property.discountPercent > 0 ? (
+              <div className="flex items-center gap-1 line-clamp-1">
+                <span className="text-[7px] sm:text-[8px] text-emerald-400 font-semibold">{property.discountPercent}% Off</span>
+                <span className="text-[7px] sm:text-[8px] text-zinc-500">· Excl. taxes</span>
+              </div>
+            ) : (
+              <p className="text-[7px] sm:text-[8px] text-zinc-500 font-medium line-clamp-1">Excl. taxes</p>
+            )}
           </div>
 
           <motion.div

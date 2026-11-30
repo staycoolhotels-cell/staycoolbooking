@@ -11,6 +11,9 @@ interface PropertyForCard {
     location: string;
     type: string;
     price: number;
+    discountPercent?: number;
+    discountedPrice?: number;
+    discountLabel?: string;
     rating: number;
     reviews: number;
     images: { url: string; alt: string }[];
