@@ -274,7 +274,7 @@ const BookingCard = ({
   const isApartment = typeLower === 'apartment' || typeLower === 'flat';
   const unitName = isTent ? 'Tent' : isDormitory ? 'Bed' : isApartment ? 'Floor' : 'Room';
   const unitsName = isTent ? 'Tents' : isDormitory ? 'Beds' : isApartment ? 'Floors' : 'Rooms';
-  const isHotelOrResort = typeLower === 'hotel' || typeLower === 'resort' || isApartment;
+  const isHotelOrResort = typeLower === 'hotel' || typeLower === 'resort' || isApartment || isDormitory || isTent || typeLower === 'wooden stay';
 
   const hotelRoomTypes = useMemo(() => {
     const countKeys = Object.keys(roomTypeCounts || {}).filter(k => (roomTypeCounts?.[k] || 0) > 0);
@@ -300,8 +300,12 @@ const BookingCard = ({
 
     return isApartment
       ? ['Ground Floor', '1st Floor', '2nd Floor']
+      : isDormitory
+      ? ['Dorm Bed', 'Single Bed', 'Double Bed', 'AC Bed']
+      : isTent
+      ? ['Standard Tent', 'Luxury Tent']
       : ['Deluxe Room', 'Superior Room', 'Executive Suite'];
-  }, [roomTypeCounts, roomTypePrices, groupedRooms, isApartment]);
+  }, [roomTypeCounts, roomTypePrices, groupedRooms, isApartment, isDormitory, isTent]);
 
   const [selectedHotelRoomType, setSelectedHotelRoomType] = useState<string>('');
 
@@ -1209,7 +1213,7 @@ const BookingCard = ({
                 }`}
               >
                 <Icon name="UserGroupIcon" size={15} />
-                <span>{bookingType === 'bulk' ? (isApartment ? 'Single Floor' : 'Single Room') : 'Bulk Booking'}</span>
+                <span>{bookingType === 'bulk' ? `Single ${unitName}` : 'Bulk Booking'}</span>
               </button>
             </div>
 
@@ -1366,9 +1370,9 @@ const BookingCard = ({
               </div>
             </div>
 
-            {/* SELECT ROOM / FLOOR Title */}
+            {/* SELECT ROOM / FLOOR / BED Title */}
             <div className="text-[11px] font-extrabold tracking-wider uppercase text-sky-400 mb-3">
-              {isApartment ? 'SELECT FLOOR' : 'SELECT ROOM'}
+              SELECT {unitName.toUpperCase()}
             </div>
 
             {/* Room Type Cards */}
@@ -1403,7 +1407,7 @@ const BookingCard = ({
                       </h4>
                       {roomsLeft > 0 ? (
                         <div className="shrink-0 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-[#ffd1dc] text-[#d63384] whitespace-nowrap">
-                          Only {roomsLeft} {isApartment ? (roomsLeft > 1 ? 'units' : 'unit') : (roomsLeft > 1 ? 'rooms' : 'room')} left
+                          Only {roomsLeft} {roomsLeft > 1 ? unitsName.toLowerCase() : unitName.toLowerCase()} left
                         </div>
                       ) : (
                         <div className="shrink-0 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-red-950/40 text-red-400 border border-red-800/40 whitespace-nowrap">
@@ -1579,7 +1583,7 @@ const BookingCard = ({
                 <span>
                   {nights > 0
                     ? (bookingType === 'bulk'
-                        ? (roomsToBook > 0 ? `Reserve ${roomsToBook} Room${roomsToBook > 1 ? 's' : ''}` : 'Select Rooms')
+                        ? (roomsToBook > 0 ? `Reserve ${roomsToBook} ${roomsToBook > 1 ? unitsName : unitName}` : `Select ${unitsName}`)
                         : 'Reserve')
                     : 'Select Dates'
                   }
@@ -1943,7 +1947,7 @@ const BookingCard = ({
               {isDateSelected && availableRoomsList.length > 0 && (
                 <div className="space-y-2 p-3 bg-gray-900/80 border border-gray-700/60 rounded-xl">
                   <label className="block text-[9px] font-bold text-sky-300/80 uppercase tracking-wider mb-2">
-                    {bookingType === 'bulk' ? `Select Preferred ${unitsName}` : 'Selected Unit'}
+                    {bookingType === 'bulk' ? `Select Preferred ${unitsName}` : `Selected ${unitName}`}
                   </label>
                   <div className="space-y-2 max-h-48 overflow-y-auto pr-1 custom-scrollbar">
                     {availableRoomsList.map((room) => (

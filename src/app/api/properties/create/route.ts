@@ -52,16 +52,17 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: propError?.message || 'Failed to create property' }, { status: 500 });
     }
 
-    // Automatically create sub-units (rooms/floors) based on total_rooms
+    // Automatically create sub-units (rooms/floors/beds) based on total_rooms
     // Skip for single-unit property types where sub-unit management is not applicable
-    const singleUnitTypes = ['Home Stay', 'Villa', 'Dormitory'];
+    const singleUnitTypes = ['Home Stay', 'Villa'];
     const isEntireBuyout = (property.tier === 'Resort' && property.room_types?.includes('Entire Resort')) ||
                            (property.tier === 'Apartment' && property.room_types?.includes('Entire Apartment'));
     const isSingleUnit = singleUnitTypes.includes(property.tier || '') || isEntireBuyout;
     const isTent = property.tier === 'Tent';
     const isApartment = property.tier === 'Apartment';
+    const isDormitory = property.tier === 'Dormitory';
     const totalRooms = property.total_rooms || 1;
-    const unitLabel = isTent ? 'Tent' : isApartment ? 'Floor' : 'Room';
+    const unitLabel = isTent ? 'Tent' : isApartment ? 'Floor' : isDormitory ? 'Bed' : 'Room';
 
     if (!isSingleUnit && totalRooms > 0) {
       const roomTypeCounts: Record<string, number> = property.room_type_counts || {};

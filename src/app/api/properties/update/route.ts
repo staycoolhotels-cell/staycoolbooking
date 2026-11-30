@@ -56,9 +56,9 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Property not found or access denied' }, { status: 403 });
     }
 
-    // Sync sub-units (rooms/floors) when total_rooms changes during edit
-    // Skip for single-unit property types where sub-unit management is not applicable
-    const singleUnitTypes = ['Home Stay', 'Villa', 'Dormitory'];
+    // Sync sub-units (rooms/floors/beds) when total_rooms or property config changes
+    // Skip for single-unit property types (Home Stay, Villa, or Entire Resort/Apartment buyout)
+    const singleUnitTypes = ['Home Stay', 'Villa'];
     const propertyTier = updatePayload.tier || data?.tier || '';
     const roomTypesList = updatePayload.room_types || data?.room_types || [];
     const isEntireBuyout = (propertyTier === 'Resort' && roomTypesList.includes('Entire Resort')) ||
@@ -66,10 +66,14 @@ export async function POST(request: NextRequest) {
     const isSingleUnit = singleUnitTypes.includes(propertyTier) || isEntireBuyout;
     const isTent = propertyTier === 'Tent';
     const isApartment = propertyTier === 'Apartment';
-    const unitLabel = isTent ? 'Tent' : isApartment ? 'Floor' : 'Room';
+    const isDormitory = propertyTier === 'Dormitory';
+    const unitLabel = isTent ? 'Tent' : isApartment ? 'Floor' : isDormitory ? 'Bed' : 'Room';
 
-    if (!isSingleUnit && updatePayload.total_rooms && updatePayload.total_rooms > 0) {
-      const newTotalRooms = updatePayload.total_rooms;
+    if (isSingleUnit) {
+      // If changed to single-unit property, clear any residual sub-unit rows
+      await supabaseAdmin.from('rooms').delete().eq('property_id', propertyId);
+    } else {
+      const newTotalRooms = updatePayload.total_rooms || data?.total_rooms || 0;
       const roomTypeCounts: Record<string, number> = updatePayload.room_type_counts || data?.room_type_counts || {};
       const roomTypes: string[] = updatePayload.room_types || data?.room_types || [];
       const roomTypeAmenities = updatePayload.room_type_amenities || data?.room_type_amenities || {};
@@ -78,7 +82,7 @@ export async function POST(request: NextRequest) {
         Object.values(roomTypeCounts).some((v: number) => v > 0);
 
       if (hasDistributedCounts) {
-        // Fully redistribute all rooms by type — delete and recreate
+        // Fully redistribute all rooms/beds by type — delete and recreate
         await supabaseAdmin.from('rooms').delete().eq('property_id', propertyId);
 
         const roomsToInsert: { property_id: string; name: string; status: string; room_type: string; room_amenities: any }[] = [];
@@ -87,7 +91,7 @@ export async function POST(request: NextRequest) {
           for (let i = 0; i < count; i++) {
             roomsToInsert.push({
               property_id: propertyId,
-              name: count > 1 ? `${roomType} - Unit ${i + 1}` : roomType,
+              name: count > 1 ? `${roomType} ${i + 1}` : roomType,
               status: 'available',
               room_type: roomType,
               room_amenities: amenities,
@@ -99,18 +103,36 @@ export async function POST(request: NextRequest) {
           const { error: roomsError } = await supabaseAdmin.from('rooms').insert(roomsToInsert);
           if (roomsError) console.error('API: Error redistributing rooms on update:', roomsError);
         }
-      } else {
-        // Fallback: just add missing rooms with the first room type
+      } else if (newTotalRooms > 0) {
+        // Fallback: check if existing rooms match new room type
         const { data: existingRooms } = await supabaseAdmin
           .from('rooms')
-          .select('id, name')
+          .select('id, name, room_type')
           .eq('property_id', propertyId)
           .order('created_at', { ascending: true });
 
         const existingCount = existingRooms?.length || 0;
+        const defaultRoomType = roomTypes.length > 0 ? roomTypes[0] : null;
 
-        if (newTotalRooms > existingCount) {
-          const defaultRoomType = roomTypes.length > 0 ? roomTypes[0] : null;
+        // If existing rooms have mismatching room_types (e.g. from previous property type), recreate them
+        const hasStaleRooms = existingRooms && existingRooms.some(r => r.room_type && !roomTypes.includes(r.room_type));
+        if (hasStaleRooms) {
+          await supabaseAdmin.from('rooms').delete().eq('property_id', propertyId);
+          const defaultRoomAmenities = defaultRoomType && roomTypeAmenities[defaultRoomType]
+            ? roomTypeAmenities[defaultRoomType]
+            : [];
+
+          const freshRooms = Array.from({ length: newTotalRooms }).map((_, i) => ({
+            property_id: propertyId,
+            name: `${unitLabel} ${i + 1}`,
+            status: 'available',
+            room_type: defaultRoomType,
+            room_amenities: defaultRoomAmenities,
+          }));
+
+          const { error: roomsError } = await supabaseAdmin.from('rooms').insert(freshRooms);
+          if (roomsError) console.error('API: Error resetting rooms on update:', roomsError);
+        } else if (newTotalRooms > existingCount) {
           const defaultRoomAmenities = defaultRoomType && roomTypeAmenities[defaultRoomType]
             ? roomTypeAmenities[defaultRoomType]
             : [];
