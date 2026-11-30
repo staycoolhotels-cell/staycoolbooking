@@ -108,23 +108,23 @@ const PropertyCard = ({
           </div>
         </Swiper>
 
-        {/* 3D Diagonal Corner Ribbon Banner (Top-Left - Matching User Request) */}
+        {/* 3D Diagonal Corner Ribbon Banner (Top-Left - Compact Size) */}
         {property.discountPercent !== undefined && property.discountPercent > 0 && (
-          <div className="absolute top-0 left-0 w-28 h-28 sm:w-32 sm:h-32 overflow-hidden z-20 pointer-events-none">
-            {/* The 45-Degree Diagonal Ribbon Bar (Direct transform style prevents Framer Motion override) */}
+          <div className="absolute top-0 left-0 w-20 h-20 sm:w-24 sm:h-24 overflow-hidden z-20 pointer-events-none">
+            {/* The 45-Degree Diagonal Ribbon Bar */}
             <div
-              className="absolute -left-11 top-5 sm:top-6 w-44 sm:w-48 py-1 sm:py-1.5 flex items-center justify-center bg-gradient-to-r from-[#990014] via-[#ff1f38] to-[#990014] cursor-pointer pointer-events-auto shadow-2xl"
+              className="absolute -left-9 sm:-left-10 top-3.5 sm:top-4 w-36 sm:w-40 py-0.5 sm:py-1 flex items-center justify-center bg-gradient-to-r from-[#990014] via-[#ff1f38] to-[#990014] cursor-pointer pointer-events-auto shadow-xl"
               style={{
                 transform: 'rotate(-45deg)',
                 transformOrigin: 'center center',
-                boxShadow: '0 4px 16px rgba(255, 31, 56, 0.6), 0 2px 4px rgba(0,0,0,0.7)',
+                boxShadow: '0 3px 12px rgba(255, 31, 56, 0.55), 0 1px 3px rgba(0,0,0,0.7)',
                 borderTop: '1px solid rgba(255, 255, 255, 0.45)',
                 borderBottom: '1px solid rgba(0, 0, 0, 0.45)',
               }}
             >
               {/* 3D Cylindrical Highlight Stripes */}
-              <div className="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-white/80 to-transparent pointer-events-none" />
-              <div className="absolute bottom-0 inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-black/50 to-transparent pointer-events-none" />
+              <div className="absolute top-0 inset-x-0 h-[1.5px] bg-gradient-to-r from-transparent via-white/80 to-transparent pointer-events-none" />
+              <div className="absolute bottom-0 inset-x-0 h-[1.5px] bg-gradient-to-r from-transparent via-black/50 to-transparent pointer-events-none" />
 
               {/* Laser Light Sweep Shimmer Animation */}
               <motion.div
@@ -134,7 +134,7 @@ const PropertyCard = ({
               />
 
               {/* Bold White Text */}
-              <span className="relative z-10 text-white font-black text-[10px] sm:text-xs tracking-widest uppercase drop-shadow-[0_1px_3px_rgba(0,0,0,0.95)] select-none">
+              <span className="relative z-10 text-white font-black text-[8px] sm:text-[9.5px] tracking-wider uppercase drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] select-none">
                 {property.discountPercent}% OFF
               </span>
             </div>
