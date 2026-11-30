@@ -55,8 +55,8 @@ export const DEFAULT_DISCOUNTS: PropertyDiscounts = {
   },
   specialOffer: {
     enabled: true,
-    type: 'fixed',
-    value: 500,
+    type: 'percentage',
+    value: 15,
     activeUntil: '2026-11-30',
   },
   festival: {
@@ -129,12 +129,15 @@ export default function DiscountsOffers({ properties = [], onUpdate }: Discounts
     }
   }, [properties, selectedPropertyId]);
 
-  // Calculate pricing for live preview
-  const basePrice = Number(
-    selectedProperty?.price_per_night ||
-    selectedProperty?.standard_price ||
-    selectedProperty?.price ||
-    2000
+  // Base price of selected property
+  const basePrice = Math.max(
+    100,
+    Number(
+      selectedProperty?.price_per_night ||
+      selectedProperty?.standard_price ||
+      selectedProperty?.price ||
+      1000
+    )
   );
 
   // Determine highest effective discount for the preview
@@ -142,25 +145,27 @@ export default function DiscountsOffers({ properties = [], onUpdate }: Discounts
   let activeDiscountLabel = 'No active discount';
 
   if (discounts.festival.enabled && discounts.festival.percentage > effectiveDiscountPct) {
-    effectiveDiscountPct = discounts.festival.percentage;
+    effectiveDiscountPct = Math.min(90, discounts.festival.percentage);
     activeDiscountLabel = `${discounts.festival.percentage}% Off during ${discounts.festival.festivalName}`;
   }
   if (discounts.longStay.enabled && discounts.longStay.percentage > effectiveDiscountPct) {
-    effectiveDiscountPct = discounts.longStay.percentage;
+    effectiveDiscountPct = Math.min(90, discounts.longStay.percentage);
     activeDiscountLabel = `${discounts.longStay.percentage}% Off for ${discounts.longStay.minNights}+ nights`;
   }
   if (discounts.earlyBird.enabled && discounts.earlyBird.percentage > effectiveDiscountPct) {
-    effectiveDiscountPct = discounts.earlyBird.percentage;
+    effectiveDiscountPct = Math.min(90, discounts.earlyBird.percentage);
     activeDiscountLabel = `${discounts.earlyBird.percentage}% Off for advance bookings`;
   }
   if (discounts.specialOffer.enabled) {
     if (discounts.specialOffer.type === 'percentage') {
-      if (discounts.specialOffer.value > effectiveDiscountPct) {
-        effectiveDiscountPct = discounts.specialOffer.value;
-        activeDiscountLabel = `${discounts.specialOffer.value}% Off on all bookings`;
+      const pct = Math.min(90, discounts.specialOffer.value);
+      if (pct > effectiveDiscountPct) {
+        effectiveDiscountPct = pct;
+        activeDiscountLabel = `${pct}% Off on all bookings`;
       }
     } else {
-      const fixedEquivalentPct = Math.round((discounts.specialOffer.value / (basePrice || 1)) * 100);
+      const fixedAmt = Math.min(discounts.specialOffer.value, Math.round(basePrice * 0.9));
+      const fixedEquivalentPct = Math.min(90, Math.round((fixedAmt / (basePrice || 1)) * 100));
       if (fixedEquivalentPct > effectiveDiscountPct) {
         effectiveDiscountPct = fixedEquivalentPct;
         activeDiscountLabel = `₹${discounts.specialOffer.value} Off on all bookings`;
@@ -168,13 +173,11 @@ export default function DiscountsOffers({ properties = [], onUpdate }: Discounts
     }
   }
 
-  // Fallback to special offer or general discount text if active
-  if (effectiveDiscountPct > 0 && !activeDiscountLabel) {
-    activeDiscountLabel = `${effectiveDiscountPct}% Off on all bookings`;
-  }
+  // Ensure effectiveDiscountPct never exceeds 90%
+  effectiveDiscountPct = Math.min(90, Math.max(0, effectiveDiscountPct));
 
   const discountedPrice = Math.max(
-    0,
+    1,
     Math.round(basePrice * (1 - effectiveDiscountPct / 100))
   );
 
@@ -234,39 +237,39 @@ export default function DiscountsOffers({ properties = [], onUpdate }: Discounts
 
   if (!properties || properties.length === 0) {
     return (
-      <div className="bg-white rounded-2xl p-8 border border-slate-200 text-center max-w-lg mx-auto my-12 shadow-sm">
-        <Building2 className="w-12 h-12 text-blue-500 mx-auto mb-3 opacity-60" />
-        <h3 className="text-lg font-bold text-slate-800">No Properties Found</h3>
-        <p className="text-sm text-slate-500 mt-1">Please add a property before setting up discounts and promotional offers.</p>
+      <div className="bg-[#0e131c]/90 rounded-2xl p-8 border border-white/10 text-center max-w-lg mx-auto my-12 shadow-2xl backdrop-blur-xl">
+        <Building2 className="w-12 h-12 text-blue-400 mx-auto mb-3 opacity-60" />
+        <h3 className="text-lg font-bold text-white">No Properties Found</h3>
+        <p className="text-sm text-zinc-400 mt-1">Please add a property before setting up discounts and promotional offers.</p>
       </div>
     );
   }
 
   return (
-    <div className="w-full max-w-6xl mx-auto space-y-6 pb-12 text-slate-800 font-sans">
+    <div className="w-full max-w-6xl mx-auto space-y-6 pb-12 text-zinc-100 font-sans">
       {/* 0. PROPERTY SELECTOR BAR (Host Multi-Property Management) */}
-      <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/90 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div className="bg-[#0e131c]/90 rounded-2xl p-4 sm:p-5 border border-white/10 shadow-2xl backdrop-blur-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-400 shrink-0">
             <Building2 className="w-5 h-5" />
           </div>
           <div>
-            <label className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
+            <label className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider block">
               Manage Discounts For Property
             </label>
             <div className="relative mt-0.5">
               <select
                 value={selectedPropertyId}
                 onChange={(e) => setSelectedPropertyId(e.target.value)}
-                className="appearance-none bg-slate-50 hover:bg-slate-100 text-slate-800 font-bold text-sm sm:text-base py-1.5 pl-3 pr-8 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors cursor-pointer"
+                className="appearance-none bg-zinc-900 hover:bg-zinc-800 text-white font-bold text-sm sm:text-base py-1.5 pl-3 pr-8 rounded-xl border border-white/10 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors cursor-pointer"
               >
                 {properties.map((p) => (
-                  <option key={p.id} value={p.id}>
+                  <option key={p.id} value={p.id} className="bg-zinc-900 text-white">
                     {p.title || p.name || 'Unnamed Property'} {p.tier ? `(${p.tier})` : ''}
                   </option>
                 ))}
               </select>
-              <ChevronDown className="w-4 h-4 text-slate-500 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <ChevronDown className="w-4 h-4 text-zinc-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             </div>
           </div>
         </div>
@@ -275,7 +278,7 @@ export default function DiscountsOffers({ properties = [], onUpdate }: Discounts
         <button
           onClick={handleSaveDiscounts}
           disabled={isSaving}
-          className="w-full sm:w-auto px-6 py-2.5 bg-blue-600 hover:bg-blue-700 active:scale-95 text-white font-bold text-sm rounded-xl flex items-center justify-center gap-2 shadow-md shadow-blue-500/20 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+          className="w-full sm:w-auto px-6 py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 active:scale-95 text-white font-bold text-sm rounded-xl flex items-center justify-center gap-2 shadow-[0_0_20px_rgba(37,99,235,0.3)] transition-all disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {isSaving ? (
             <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
@@ -291,39 +294,39 @@ export default function DiscountsOffers({ properties = [], onUpdate }: Discounts
         {/* LEFT COLUMN: 4 Discount Cards + Header + Pro Tip */}
         <div className="lg:col-span-8 space-y-4">
           {/* Main Header Container */}
-          <div className="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/90 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div className="bg-[#0e131c]/90 rounded-2xl p-5 sm:p-6 border border-white/10 shadow-2xl backdrop-blur-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div className="flex items-center gap-4">
-              <div className="w-12 h-12 rounded-2xl bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-lg shadow-blue-500/25">
+              <div className="w-12 h-12 rounded-2xl bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-[0_0_20px_rgba(37,99,235,0.4)]">
                 <Tag className="w-6 h-6" />
               </div>
               <div>
-                <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight leading-tight">
+                <h1 className="text-xl sm:text-2xl font-black text-white tracking-tight leading-tight">
                   Discounts & Offers
                 </h1>
-                <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+                <p className="text-xs sm:text-sm text-zinc-400 mt-0.5">
                   Add attractive discounts to get more bookings
                 </p>
               </div>
             </div>
 
             <div className="shrink-0">
-              <span className="px-3.5 py-1.5 bg-blue-50 border border-blue-200/80 text-blue-600 rounded-full text-xs font-bold flex items-center gap-1.5 shadow-sm">
-                <Sparkles className="w-3.5 h-3.5 text-blue-500" />
+              <span className="px-3.5 py-1.5 bg-blue-500/15 border border-blue-500/30 text-blue-300 rounded-full text-xs font-bold flex items-center gap-1.5 shadow-inner">
+                <Sparkles className="w-3.5 h-3.5 text-blue-400" />
                 <span>More Bookings Guaranteed!</span>
               </span>
             </div>
           </div>
 
           {/* CARD 1: EARLY BIRD DISCOUNT */}
-          <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/90 shadow-sm hover:border-blue-200 transition-colors">
+          <div className="bg-[#0e131c]/90 rounded-2xl p-4 sm:p-5 border border-white/10 shadow-xl backdrop-blur-xl hover:border-blue-500/30 transition-colors">
             <div className="flex items-start sm:items-center justify-between gap-3 flex-wrap sm:flex-nowrap">
               <div className="flex items-center gap-3 min-w-[200px]">
-                <div className="w-10 h-10 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-400 shrink-0">
                   <Calendar className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-sm sm:text-base font-bold text-slate-900">Early Bird Discount</h3>
-                  <p className="text-xs text-slate-500 mt-0.5">Offer a discount for bookings made in advance.</p>
+                  <h3 className="text-sm sm:text-base font-bold text-white">Early Bird Discount</h3>
+                  <p className="text-xs text-zinc-400 mt-0.5">Offer a discount for bookings made in advance.</p>
                 </div>
               </div>
 
@@ -331,7 +334,7 @@ export default function DiscountsOffers({ properties = [], onUpdate }: Discounts
               <div className="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-end mt-2 sm:mt-0">
                 <div className="flex items-center gap-2 flex-wrap">
                   {/* Percentage input */}
-                  <div className="flex items-center border border-slate-300 rounded-lg overflow-hidden bg-white px-2.5 py-1.5 focus-within:ring-2 focus-within:ring-blue-500 focus-within:border-blue-500">
+                  <div className="flex items-center border border-zinc-700/80 rounded-xl overflow-hidden bg-zinc-900/90 px-2.5 py-1.5 focus-within:ring-2 focus-within:ring-blue-500 focus-within:border-blue-500">
                     <input
                       type="number"
                       min="1"
@@ -340,15 +343,15 @@ export default function DiscountsOffers({ properties = [], onUpdate }: Discounts
                       onChange={(e) =>
                         setDiscounts((prev) => ({
                           ...prev,
-                          earlyBird: { ...prev.earlyBird, percentage: Math.max(0, parseInt(e.target.value) || 0) },
+                          earlyBird: { ...prev.earlyBird, percentage: Math.min(90, Math.max(0, parseInt(e.target.value) || 0)) },
                         }))
                       }
-                      className="w-10 text-center font-bold text-slate-800 text-sm focus:outline-none"
+                      className="w-10 text-center font-bold text-white text-sm bg-transparent focus:outline-none"
                     />
-                    <span className="text-slate-500 text-xs font-semibold ml-1">%</span>
+                    <span className="text-zinc-400 text-xs font-semibold ml-1">%</span>
                   </div>
 
-                  <span className="text-xs text-slate-500 font-medium whitespace-nowrap">for bookings made</span>
+                  <span className="text-xs text-zinc-400 font-medium whitespace-nowrap">for bookings made</span>
 
                   {/* Days in advance dropdown */}
                   <div className="relative">
@@ -360,16 +363,16 @@ export default function DiscountsOffers({ properties = [], onUpdate }: Discounts
                           earlyBird: { ...prev.earlyBird, daysInAdvance: parseInt(e.target.value) },
                         }))
                       }
-                      className="appearance-none bg-white border border-slate-300 rounded-lg px-3 py-1.5 pr-7 text-xs font-bold text-slate-700 hover:border-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
+                      className="appearance-none bg-zinc-900 border border-zinc-700/80 rounded-xl px-3 py-1.5 pr-7 text-xs font-bold text-zinc-200 hover:border-zinc-500 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
                     >
-                      <option value="7">7 days</option>
-                      <option value="14">14 days</option>
-                      <option value="30">30 days</option>
-                      <option value="45">45 days</option>
-                      <option value="60">60 days</option>
-                      <option value="90">90 days</option>
+                      <option value="7" className="bg-zinc-900 text-white">7 days</option>
+                      <option value="14" className="bg-zinc-900 text-white">14 days</option>
+                      <option value="30" className="bg-zinc-900 text-white">30 days</option>
+                      <option value="45" className="bg-zinc-900 text-white">45 days</option>
+                      <option value="60" className="bg-zinc-900 text-white">60 days</option>
+                      <option value="90" className="bg-zinc-900 text-white">90 days</option>
                     </select>
-                    <ChevronDown className="w-3.5 h-3.5 text-slate-400 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <ChevronDown className="w-3.5 h-3.5 text-zinc-400 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
                   </div>
                 </div>
 
@@ -382,8 +385,10 @@ export default function DiscountsOffers({ properties = [], onUpdate }: Discounts
                       earlyBird: { ...prev.earlyBird, enabled: !prev.earlyBird.enabled },
                     }))
                   }
-                  className={`w-12 h-6 rounded-full transition-colors relative flex items-center p-0.5 shrink-0 ${
-                    discounts.earlyBird.enabled ? 'bg-blue-600' : 'bg-slate-300'
+                  className={`w-12 h-6 rounded-full transition-all relative flex items-center p-0.5 shrink-0 ${
+                    discounts.earlyBird.enabled
+                      ? 'bg-blue-600 shadow-[0_0_12px_rgba(37,99,235,0.5)]'
+                      : 'bg-zinc-800 border border-zinc-700'
                   }`}
                   aria-label="Toggle Early Bird Discount"
                 >
@@ -398,15 +403,15 @@ export default function DiscountsOffers({ properties = [], onUpdate }: Discounts
           </div>
 
           {/* CARD 2: LONG STAY DISCOUNT */}
-          <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/90 shadow-sm hover:border-blue-200 transition-colors">
+          <div className="bg-[#0e131c]/90 rounded-2xl p-4 sm:p-5 border border-white/10 shadow-xl backdrop-blur-xl hover:border-blue-500/30 transition-colors">
             <div className="flex items-start sm:items-center justify-between gap-3 flex-wrap sm:flex-nowrap">
               <div className="flex items-center gap-3 min-w-[200px]">
-                <div className="w-10 h-10 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-400 shrink-0">
                   <Luggage className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-sm sm:text-base font-bold text-slate-900">Long Stay Discount</h3>
-                  <p className="text-xs text-slate-500 mt-0.5">Give a discount for longer stays.</p>
+                  <h3 className="text-sm sm:text-base font-bold text-white">Long Stay Discount</h3>
+                  <p className="text-xs text-zinc-400 mt-0.5">Give a discount for longer stays.</p>
                 </div>
               </div>
 
@@ -414,7 +419,7 @@ export default function DiscountsOffers({ properties = [], onUpdate }: Discounts
               <div className="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-end mt-2 sm:mt-0">
                 <div className="flex items-center gap-2 flex-wrap">
                   {/* Percentage input */}
-                  <div className="flex items-center border border-slate-300 rounded-lg overflow-hidden bg-white px-2.5 py-1.5 focus-within:ring-2 focus-within:ring-blue-500 focus-within:border-blue-500">
+                  <div className="flex items-center border border-zinc-700/80 rounded-xl overflow-hidden bg-zinc-900/90 px-2.5 py-1.5 focus-within:ring-2 focus-within:ring-blue-500 focus-within:border-blue-500">
                     <input
                       type="number"
                       min="1"
@@ -423,15 +428,15 @@ export default function DiscountsOffers({ properties = [], onUpdate }: Discounts
                       onChange={(e) =>
                         setDiscounts((prev) => ({
                           ...prev,
-                          longStay: { ...prev.longStay, percentage: Math.max(0, parseInt(e.target.value) || 0) },
+                          longStay: { ...prev.longStay, percentage: Math.min(90, Math.max(0, parseInt(e.target.value) || 0)) },
                         }))
                       }
-                      className="w-10 text-center font-bold text-slate-800 text-sm focus:outline-none"
+                      className="w-10 text-center font-bold text-white text-sm bg-transparent focus:outline-none"
                     />
-                    <span className="text-slate-500 text-xs font-semibold ml-1">%</span>
+                    <span className="text-zinc-400 text-xs font-semibold ml-1">%</span>
                   </div>
 
-                  <span className="text-xs text-slate-500 font-medium whitespace-nowrap">for stays of</span>
+                  <span className="text-xs text-zinc-400 font-medium whitespace-nowrap">for stays of</span>
 
                   {/* Nights dropdown */}
                   <div className="relative">
@@ -443,16 +448,16 @@ export default function DiscountsOffers({ properties = [], onUpdate }: Discounts
                           longStay: { ...prev.longStay, minNights: parseInt(e.target.value) },
                         }))
                       }
-                      className="appearance-none bg-white border border-slate-300 rounded-lg px-3 py-1.5 pr-7 text-xs font-bold text-slate-700 hover:border-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
+                      className="appearance-none bg-zinc-900 border border-zinc-700/80 rounded-xl px-3 py-1.5 pr-7 text-xs font-bold text-zinc-200 hover:border-zinc-500 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
                     >
-                      <option value="3">3+ nights</option>
-                      <option value="5">5+ nights</option>
-                      <option value="7">7+ nights</option>
-                      <option value="14">14+ nights</option>
-                      <option value="28">28+ nights</option>
-                      <option value="30">30+ nights</option>
+                      <option value="3" className="bg-zinc-900 text-white">3+ nights</option>
+                      <option value="5" className="bg-zinc-900 text-white">5+ nights</option>
+                      <option value="7" className="bg-zinc-900 text-white">7+ nights</option>
+                      <option value="14" className="bg-zinc-900 text-white">14+ nights</option>
+                      <option value="28" className="bg-zinc-900 text-white">28+ nights</option>
+                      <option value="30" className="bg-zinc-900 text-white">30+ nights</option>
                     </select>
-                    <ChevronDown className="w-3.5 h-3.5 text-slate-400 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <ChevronDown className="w-3.5 h-3.5 text-zinc-400 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
                   </div>
                 </div>
 
@@ -465,8 +470,10 @@ export default function DiscountsOffers({ properties = [], onUpdate }: Discounts
                       longStay: { ...prev.longStay, enabled: !prev.longStay.enabled },
                     }))
                   }
-                  className={`w-12 h-6 rounded-full transition-colors relative flex items-center p-0.5 shrink-0 ${
-                    discounts.longStay.enabled ? 'bg-blue-600' : 'bg-slate-300'
+                  className={`w-12 h-6 rounded-full transition-all relative flex items-center p-0.5 shrink-0 ${
+                    discounts.longStay.enabled
+                      ? 'bg-blue-600 shadow-[0_0_12px_rgba(37,99,235,0.5)]'
+                      : 'bg-zinc-800 border border-zinc-700'
                   }`}
                   aria-label="Toggle Long Stay Discount"
                 >
@@ -481,15 +488,15 @@ export default function DiscountsOffers({ properties = [], onUpdate }: Discounts
           </div>
 
           {/* CARD 3: SPECIAL OFFER */}
-          <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/90 shadow-sm hover:border-blue-200 transition-colors space-y-3.5">
+          <div className="bg-[#0e131c]/90 rounded-2xl p-4 sm:p-5 border border-white/10 shadow-xl backdrop-blur-xl hover:border-blue-500/30 transition-colors space-y-3.5">
             <div className="flex items-start sm:items-center justify-between gap-3 flex-wrap sm:flex-nowrap">
               <div className="flex items-center gap-3 min-w-[200px]">
-                <div className="w-10 h-10 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-400 shrink-0">
                   <Award className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-sm sm:text-base font-bold text-slate-900">Special Offer</h3>
-                  <p className="text-xs text-slate-500 mt-0.5">Create a limited-time offer.</p>
+                  <h3 className="text-sm sm:text-base font-bold text-white">Special Offer</h3>
+                  <p className="text-xs text-zinc-400 mt-0.5">Create a limited-time offer.</p>
                 </div>
               </div>
 
@@ -497,8 +504,8 @@ export default function DiscountsOffers({ properties = [], onUpdate }: Discounts
               <div className="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-end mt-2 sm:mt-0">
                 <div className="flex items-center gap-2">
                   {/* Amount / % Input */}
-                  <div className="flex items-center border border-slate-300 rounded-lg overflow-hidden bg-white px-2.5 py-1.5 focus-within:ring-2 focus-within:ring-blue-500 focus-within:border-blue-500">
-                    <span className="text-slate-600 font-bold text-xs mr-1">
+                  <div className="flex items-center border border-zinc-700/80 rounded-xl overflow-hidden bg-zinc-900/90 px-2.5 py-1.5 focus-within:ring-2 focus-within:ring-blue-500 focus-within:border-blue-500">
+                    <span className="text-zinc-400 font-bold text-xs mr-1">
                       {discounts.specialOffer.type === 'fixed' ? '₹' : ''}
                     </span>
                     <input
@@ -508,10 +515,13 @@ export default function DiscountsOffers({ properties = [], onUpdate }: Discounts
                       onChange={(e) =>
                         setDiscounts((prev) => ({
                           ...prev,
-                          specialOffer: { ...prev.specialOffer, value: Math.max(0, parseInt(e.target.value) || 0) },
+                          specialOffer: {
+                            ...prev.specialOffer,
+                            value: Math.max(0, parseInt(e.target.value) || 0),
+                          },
                         }))
                       }
-                      className="w-14 text-center font-bold text-slate-800 text-sm focus:outline-none"
+                      className="w-14 text-center font-bold text-white text-sm bg-transparent focus:outline-none"
                     />
                     <button
                       type="button"
@@ -521,17 +531,18 @@ export default function DiscountsOffers({ properties = [], onUpdate }: Discounts
                           specialOffer: {
                             ...prev.specialOffer,
                             type: prev.specialOffer.type === 'fixed' ? 'percentage' : 'fixed',
+                            value: prev.specialOffer.type === 'fixed' ? 15 : 200,
                           },
                         }))
                       }
                       title="Click to toggle between Fixed ₹ and Percentage %"
-                      className="text-slate-500 hover:text-blue-600 text-xs font-bold ml-1 px-1 rounded bg-slate-100 hover:bg-blue-50 transition-colors"
+                      className="text-zinc-300 hover:text-white text-xs font-bold ml-1 px-1.5 py-0.5 rounded bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 transition-colors"
                     >
                       {discounts.specialOffer.type === 'fixed' ? '%' : '₹'}
                     </button>
                   </div>
 
-                  <span className="text-xs text-slate-500 font-medium whitespace-nowrap">off on all bookings</span>
+                  <span className="text-xs text-zinc-400 font-medium whitespace-nowrap">off on all bookings</span>
                 </div>
 
                 {/* Toggle Switch */}
@@ -543,8 +554,10 @@ export default function DiscountsOffers({ properties = [], onUpdate }: Discounts
                       specialOffer: { ...prev.specialOffer, enabled: !prev.specialOffer.enabled },
                     }))
                   }
-                  className={`w-12 h-6 rounded-full transition-colors relative flex items-center p-0.5 shrink-0 ${
-                    discounts.specialOffer.enabled ? 'bg-blue-600' : 'bg-slate-300'
+                  className={`w-12 h-6 rounded-full transition-all relative flex items-center p-0.5 shrink-0 ${
+                    discounts.specialOffer.enabled
+                      ? 'bg-blue-600 shadow-[0_0_12px_rgba(37,99,235,0.5)]'
+                      : 'bg-zinc-800 border border-zinc-700'
                   }`}
                   aria-label="Toggle Special Offer"
                 >
@@ -558,12 +571,12 @@ export default function DiscountsOffers({ properties = [], onUpdate }: Discounts
             </div>
 
             {/* Active Until Banner (Matching Image) */}
-            <div className="bg-blue-50/70 border border-blue-100 rounded-xl p-2.5 sm:p-3 flex items-center justify-between text-xs text-blue-900 flex-wrap gap-2">
+            <div className="bg-blue-950/40 border border-blue-500/20 rounded-xl p-2.5 sm:p-3 flex items-center justify-between text-xs text-blue-200 flex-wrap gap-2">
               <div className="flex items-center gap-2">
-                <Clock className="w-4 h-4 text-blue-600 shrink-0" />
+                <Clock className="w-4 h-4 text-blue-400 shrink-0" />
                 <span className="font-medium">
                   This offer will be active until{' '}
-                  <strong className="text-blue-800 font-bold">
+                  <strong className="text-blue-300 font-bold">
                     {formatDisplayDate(discounts.specialOffer.activeUntil)}
                   </strong>
                 </span>
@@ -583,13 +596,13 @@ export default function DiscountsOffers({ properties = [], onUpdate }: Discounts
                         setShowDatePicker(false);
                       }
                     }}
-                    className="text-xs font-bold bg-white border border-blue-300 rounded px-2 py-1 text-blue-900 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                    className="text-xs font-bold bg-zinc-900 border border-blue-400/40 rounded px-2 py-1 text-white focus:outline-none focus:ring-1 focus:ring-blue-500"
                   />
                 ) : (
                   <button
                     type="button"
                     onClick={() => setShowDatePicker(true)}
-                    className="text-xs font-bold text-blue-600 hover:text-blue-800 hover:underline transition-all"
+                    className="text-xs font-bold text-blue-400 hover:text-blue-300 hover:underline transition-all"
                   >
                     Change Date
                   </button>
@@ -599,15 +612,15 @@ export default function DiscountsOffers({ properties = [], onUpdate }: Discounts
           </div>
 
           {/* CARD 4: FESTIVAL DISCOUNT */}
-          <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/90 shadow-sm hover:border-purple-200 transition-colors">
+          <div className="bg-[#0e131c]/90 rounded-2xl p-4 sm:p-5 border border-white/10 shadow-xl backdrop-blur-xl hover:border-purple-500/30 transition-colors">
             <div className="flex items-start sm:items-center justify-between gap-3 flex-wrap sm:flex-nowrap">
               <div className="flex items-center gap-3 min-w-[200px]">
-                <div className="w-10 h-10 rounded-xl bg-purple-50 border border-purple-100 flex items-center justify-center text-purple-600 shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-purple-400 shrink-0">
                   <Sparkles className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-sm sm:text-base font-bold text-slate-900">Festival Discount</h3>
-                  <p className="text-xs text-slate-500 mt-0.5">Celebrate festivals with special prices.</p>
+                  <h3 className="text-sm sm:text-base font-bold text-white">Festival Discount</h3>
+                  <p className="text-xs text-zinc-400 mt-0.5">Celebrate festivals with special prices.</p>
                 </div>
               </div>
 
@@ -615,7 +628,7 @@ export default function DiscountsOffers({ properties = [], onUpdate }: Discounts
               <div className="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-end mt-2 sm:mt-0">
                 <div className="flex items-center gap-2 flex-wrap">
                   {/* Percentage input */}
-                  <div className="flex items-center border border-slate-300 rounded-lg overflow-hidden bg-white px-2.5 py-1.5 focus-within:ring-2 focus-within:ring-purple-500 focus-within:border-purple-500">
+                  <div className="flex items-center border border-zinc-700/80 rounded-xl overflow-hidden bg-zinc-900/90 px-2.5 py-1.5 focus-within:ring-2 focus-within:ring-purple-500 focus-within:border-purple-500">
                     <input
                       type="number"
                       min="1"
@@ -624,15 +637,15 @@ export default function DiscountsOffers({ properties = [], onUpdate }: Discounts
                       onChange={(e) =>
                         setDiscounts((prev) => ({
                           ...prev,
-                          festival: { ...prev.festival, percentage: Math.max(0, parseInt(e.target.value) || 0) },
+                          festival: { ...prev.festival, percentage: Math.min(90, Math.max(0, parseInt(e.target.value) || 0)) },
                         }))
                       }
-                      className="w-10 text-center font-bold text-slate-800 text-sm focus:outline-none"
+                      className="w-10 text-center font-bold text-white text-sm bg-transparent focus:outline-none"
                     />
-                    <span className="text-slate-500 text-xs font-semibold ml-1">%</span>
+                    <span className="text-zinc-400 text-xs font-semibold ml-1">%</span>
                   </div>
 
-                  <span className="text-xs text-slate-500 font-medium whitespace-nowrap">for bookings during</span>
+                  <span className="text-xs text-zinc-400 font-medium whitespace-nowrap">for bookings during</span>
 
                   {/* Festival dropdown */}
                   <div className="relative">
@@ -644,18 +657,18 @@ export default function DiscountsOffers({ properties = [], onUpdate }: Discounts
                           festival: { ...prev.festival, festivalName: e.target.value },
                         }))
                       }
-                      className="appearance-none bg-white border border-slate-300 rounded-lg px-3 py-1.5 pr-7 text-xs font-bold text-slate-700 hover:border-slate-400 focus:outline-none focus:ring-2 focus:ring-purple-500 cursor-pointer"
+                      className="appearance-none bg-zinc-900 border border-zinc-700/80 rounded-xl px-3 py-1.5 pr-7 text-xs font-bold text-zinc-200 hover:border-zinc-500 focus:outline-none focus:ring-2 focus:ring-purple-500 cursor-pointer"
                     >
-                      <option value="Diwali">Diwali</option>
-                      <option value="Sankranti">Sankranti / Pongal</option>
-                      <option value="New Year">New Year</option>
-                      <option value="Christmas">Christmas</option>
-                      <option value="Dussehra">Dussehra</option>
-                      <option value="Eid">Eid</option>
-                      <option value="Holi">Holi</option>
-                      <option value="Summer Holidays">Summer Special</option>
+                      <option value="Diwali" className="bg-zinc-900 text-white">Diwali</option>
+                      <option value="Sankranti" className="bg-zinc-900 text-white">Sankranti / Pongal</option>
+                      <option value="New Year" className="bg-zinc-900 text-white">New Year</option>
+                      <option value="Christmas" className="bg-zinc-900 text-white">Christmas</option>
+                      <option value="Dussehra" className="bg-zinc-900 text-white">Dussehra</option>
+                      <option value="Eid" className="bg-zinc-900 text-white">Eid</option>
+                      <option value="Holi" className="bg-zinc-900 text-white">Holi</option>
+                      <option value="Summer Holidays" className="bg-zinc-900 text-white">Summer Special</option>
                     </select>
-                    <ChevronDown className="w-3.5 h-3.5 text-slate-400 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <ChevronDown className="w-3.5 h-3.5 text-zinc-400 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
                   </div>
                 </div>
 
@@ -668,8 +681,10 @@ export default function DiscountsOffers({ properties = [], onUpdate }: Discounts
                       festival: { ...prev.festival, enabled: !prev.festival.enabled },
                     }))
                   }
-                  className={`w-12 h-6 rounded-full transition-colors relative flex items-center p-0.5 shrink-0 ${
-                    discounts.festival.enabled ? 'bg-blue-600' : 'bg-slate-300'
+                  className={`w-12 h-6 rounded-full transition-all relative flex items-center p-0.5 shrink-0 ${
+                    discounts.festival.enabled
+                      ? 'bg-blue-600 shadow-[0_0_12px_rgba(37,99,235,0.5)]'
+                      : 'bg-zinc-800 border border-zinc-700'
                   }`}
                   aria-label="Toggle Festival Discount"
                 >
@@ -684,15 +699,15 @@ export default function DiscountsOffers({ properties = [], onUpdate }: Discounts
           </div>
 
           {/* PRO TIP BAR (Matching Image bottom) */}
-          <div className="bg-blue-50/80 border border-blue-200/70 rounded-2xl p-4 sm:p-4.5 flex items-start gap-3.5 text-blue-900 shadow-sm">
-            <div className="p-1.5 rounded-xl bg-blue-100 text-blue-700 shrink-0 mt-0.5">
+          <div className="bg-gradient-to-r from-blue-950/40 via-indigo-950/30 to-[#0e131c] border border-blue-500/20 rounded-2xl p-4 sm:p-4.5 flex items-start gap-3.5 text-zinc-200 shadow-xl backdrop-blur-xl">
+            <div className="p-2 rounded-xl bg-blue-500/15 text-blue-400 border border-blue-500/30 shrink-0 mt-0.5">
               <Lightbulb className="w-5 h-5" />
             </div>
             <div>
-              <p className="text-xs sm:text-sm font-bold text-blue-950">
+              <p className="text-xs sm:text-sm font-bold text-white">
                 Pro Tip:
               </p>
-              <p className="text-xs sm:text-sm text-blue-900/80 mt-0.5 leading-relaxed font-medium">
+              <p className="text-xs sm:text-sm text-zinc-400 mt-0.5 leading-relaxed font-medium">
                 Discounts can help you get more bookings and higher visibility on StayCool!
               </p>
             </div>
@@ -701,15 +716,15 @@ export default function DiscountsOffers({ properties = [], onUpdate }: Discounts
 
         {/* RIGHT COLUMN: LIVE PREVIEW CARD (Matching Screenshot) */}
         <div className="lg:col-span-4 sticky top-28 space-y-3">
-          <div className="flex items-center gap-2 px-1 text-slate-300 font-bold text-xs uppercase tracking-wider">
+          <div className="flex items-center gap-2 px-1 text-zinc-400 font-bold text-xs uppercase tracking-wider">
             <Eye className="w-4 h-4 text-sky-400" />
             <span>Preview</span>
           </div>
 
           {/* Guest Facing Card Preview */}
-          <div className="bg-white rounded-2xl overflow-hidden border border-slate-200/90 shadow-xl transition-all">
+          <div className="bg-[#0e131c]/95 rounded-2xl overflow-hidden border border-white/10 shadow-2xl backdrop-blur-xl transition-all">
             {/* Property Image Container */}
-            <div className="relative w-full h-48 sm:h-52 bg-slate-100 overflow-hidden">
+            <div className="relative w-full h-48 sm:h-52 bg-zinc-900 overflow-hidden">
               <img
                 src={
                   selectedProperty?.image_url ||
@@ -722,7 +737,7 @@ export default function DiscountsOffers({ properties = [], onUpdate }: Discounts
 
               {/* Green Discount Badge (Top Right) */}
               {effectiveDiscountPct > 0 && (
-                <div className="absolute top-3 right-3 bg-emerald-600 text-white font-black text-xs px-2.5 py-1 rounded-lg shadow-lg flex items-center gap-1">
+                <div className="absolute top-3 right-3 bg-emerald-500 text-black font-black text-xs px-2.5 py-1 rounded-lg shadow-xl flex items-center gap-1">
                   <Tag className="w-3.5 h-3.5" />
                   <span>{effectiveDiscountPct}% OFF</span>
                 </div>
@@ -732,38 +747,38 @@ export default function DiscountsOffers({ properties = [], onUpdate }: Discounts
             {/* Property Details */}
             <div className="p-4 sm:p-5 space-y-3">
               <div>
-                <h4 className="font-heading font-black text-slate-900 text-base sm:text-lg leading-tight line-clamp-1">
+                <h4 className="font-heading font-black text-white text-base sm:text-lg leading-tight line-clamp-1">
                   {selectedProperty?.title || selectedProperty?.name || 'Cozy 2BHK Home'}
                 </h4>
-                <p className="text-xs text-slate-500 font-medium flex items-center gap-1 mt-1 truncate">
-                  <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                <p className="text-xs text-zinc-400 font-medium flex items-center gap-1 mt-1 truncate">
+                  <MapPin className="w-3.5 h-3.5 text-zinc-500 shrink-0" />
                   <span>{selectedProperty?.location || selectedProperty?.city || 'Guntur, Andhra Pradesh'}</span>
                 </p>
               </div>
 
               {/* Price Line */}
-              <div className="pt-2 border-t border-slate-100 flex items-baseline gap-2.5">
+              <div className="pt-2 border-t border-white/5 flex items-baseline gap-2.5">
                 {effectiveDiscountPct > 0 && (
-                  <span className="text-sm font-semibold text-slate-400 line-through">
+                  <span className="text-sm font-semibold text-zinc-500 line-through">
                     ₹{basePrice.toLocaleString('en-IN')}
                   </span>
                 )}
-                <span className="text-lg sm:text-xl font-black text-emerald-600">
+                <span className="text-lg sm:text-xl font-black text-emerald-400 drop-shadow-[0_0_10px_rgba(52,211,153,0.3)]">
                   ₹{discountedPrice.toLocaleString('en-IN')}
                 </span>
-                <span className="text-xs text-slate-500 font-medium">/ night</span>
+                <span className="text-xs text-zinc-500 font-medium">/ night</span>
               </div>
 
               {/* Active Discount Pill */}
               {effectiveDiscountPct > 0 ? (
-                <div className="bg-emerald-50 border border-emerald-200/80 rounded-xl px-3 py-2 flex items-center gap-2 text-emerald-800 text-xs font-bold">
-                  <div className="w-4 h-4 rounded-full bg-emerald-600 text-white flex items-center justify-center shrink-0">
+                <div className="bg-emerald-500/15 border border-emerald-500/30 rounded-xl px-3 py-2 flex items-center gap-2 text-emerald-300 text-xs font-bold">
+                  <div className="w-4 h-4 rounded-full bg-emerald-500 text-black flex items-center justify-center shrink-0">
                     <Check className="w-2.5 h-2.5 stroke-[3]" />
                   </div>
                   <span className="truncate">{activeDiscountLabel}</span>
                 </div>
               ) : (
-                <div className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-500 text-xs font-semibold text-center">
+                <div className="bg-zinc-900 border border-white/5 rounded-xl px-3 py-2 text-zinc-500 text-xs font-semibold text-center">
                   Regular Price (No Active Discount)
                 </div>
               )}
