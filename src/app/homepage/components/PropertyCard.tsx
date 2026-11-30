@@ -108,28 +108,38 @@ const PropertyCard = ({
           </div>
         </Swiper>
 
-        {/* Badges Overlay */}
-        <div className="absolute top-2 sm:top-4 left-2 sm:left-4 right-2 sm:right-4 z-10 flex justify-between items-start pointer-events-none">
-          <div className="flex flex-col gap-1 sm:gap-2">
+        {/* Badges Overlay (Top Row) */}
+        <div className="absolute top-2 sm:top-3 left-2 sm:left-3 right-2 sm:right-3 z-20 flex justify-between items-center pointer-events-none">
+          {/* Left: Guest Favourite (if active) */}
+          <div className="flex items-center gap-1">
             {isGuestFavourite && (
               <motion.div
-                initial={{ x: -20, opacity: 0 }}
+                initial={{ x: -10, opacity: 0 }}
                 animate={{ x: 0, opacity: 1 }}
-                className="bg-sky-500 px-2 sm:px-3 py-1 sm:py-1.5 rounded-full shadow-lg border border-sky-400/50"
+                className="bg-sky-500 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full shadow-lg border border-sky-400/50"
               >
-                <span className="text-[6px] sm:text-[9px] font-black uppercase tracking-wider text-white flex items-center gap-1 whitespace-nowrap">
+                <span className="text-[7px] sm:text-[9px] font-black uppercase tracking-wider text-white flex items-center gap-1 whitespace-nowrap">
                   <Icon name="StarIcon" size={8} variant="solid" className="text-white/90" />
-                  Guest Favourite
+                  <span className="hidden sm:inline">Guest Favourite</span>
+                  <span className="sm:hidden">Top</span>
                 </span>
               </motion.div>
             )}
-            <div className="bg-black/40 backdrop-blur-md px-1.5 sm:px-3 py-0.5 sm:py-1.5 rounded-full border border-white/10 text-[6px] sm:text-[10px] font-bold text-zinc-100 uppercase tracking-widest flex items-center gap-1 sm:gap-1.5 shadow-lg whitespace-nowrap">
-              <Icon name="MapPinIcon" size={8} className="text-sky-400" />
-              {property.location.split(',')[0]}
-            </div>
           </div>
 
-          <div className="flex flex-col items-end gap-1.5 pointer-events-auto">
+          {/* Right: Discount Badge + Wishlist Heart (Side-by-side) */}
+          <div className="flex items-center gap-1.5 pointer-events-auto">
+            {property.discountPercent !== undefined && property.discountPercent > 0 && (
+              <motion.div
+                initial={{ scale: 0.85, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                className="bg-[#00e599] text-black font-black text-[9px] sm:text-[11px] px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-lg shadow-xl flex items-center gap-1 whitespace-nowrap shrink-0 border border-emerald-400/60"
+              >
+                <Icon name="TagIcon" size={10} className="text-black shrink-0" />
+                <span className="tracking-tight">{property.discountPercent}% OFF</span>
+              </motion.div>
+            )}
+
             <button
               onClick={(e) => {
                 e.stopPropagation();
@@ -138,29 +148,26 @@ const PropertyCard = ({
               }}
               aria-label={isSaved ? "Remove from wishlist" : "Save to wishlist"}
               aria-pressed={isSaved}
-              className="p-1.5 sm:p-2.5 rounded-full bg-black/20 backdrop-blur-xl border border-white/10 hover:bg-white/10 transition-all duration-300 hover:scale-110 active:scale-90 group/heart"
+              className="p-1.5 sm:p-2 rounded-full bg-black/40 backdrop-blur-xl border border-white/15 hover:bg-white/10 transition-all duration-300 hover:scale-110 active:scale-90 group/heart shrink-0"
             >
               <Icon
                 name="HeartIcon"
-                size={18}
+                size={16}
                 variant={isSaved ? 'solid' : 'outline'}
                 className={cn(
                   "transition-all duration-300",
-                  isSaved ? 'text-rose-500 scale-110 filter drop-shadow-[0_0_8px_rgba(244,63,94,0.4)]' : 'text-white/80 group-hover/heart:text-rose-400'
+                  isSaved ? 'text-rose-500 scale-110 filter drop-shadow-[0_0_8px_rgba(244,63,94,0.4)]' : 'text-white/90 group-hover/heart:text-rose-400'
                 )}
               />
             </button>
+          </div>
+        </div>
 
-            {property.discountPercent !== undefined && property.discountPercent > 0 && (
-              <motion.div
-                initial={{ scale: 0.8, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                className="bg-emerald-500 text-black font-black text-[9px] sm:text-[11px] px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-lg shadow-xl flex items-center gap-1 border border-emerald-400/50"
-              >
-                <Icon name="TagIcon" size={10} className="text-black" />
-                <span>{property.discountPercent}% OFF</span>
-              </motion.div>
-            )}
+        {/* Location Pill Overlay (Bottom-Left) */}
+        <div className="absolute bottom-2 sm:bottom-3 left-2 sm:left-3 z-10 pointer-events-none">
+          <div className="bg-black/50 backdrop-blur-md px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full border border-white/10 text-[7px] sm:text-[9px] font-bold text-zinc-100 uppercase tracking-wider flex items-center gap-1 shadow-lg max-w-[140px]">
+            <Icon name="MapPinIcon" size={8} className="text-sky-400 shrink-0" />
+            <span className="truncate">{property.location.split(',')[0]}</span>
           </div>
         </div>
       </div>
@@ -213,9 +220,11 @@ const PropertyCard = ({
               <span className="text-zinc-500 text-[8px] sm:text-[9px] font-medium">/ night</span>
             </div>
             {property.discountPercent !== undefined && property.discountPercent > 0 ? (
-              <div className="flex items-center gap-1 line-clamp-1">
-                <span className="text-[7px] sm:text-[8px] text-emerald-400 font-semibold">{property.discountPercent}% Off</span>
-                <span className="text-[7px] sm:text-[8px] text-zinc-500">· Excl. taxes</span>
+              <div className="flex items-center gap-1 mt-0.5">
+                <span className="inline-flex items-center gap-1 bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 px-1.5 py-0.5 rounded text-[8px] sm:text-[9px] font-semibold max-w-[140px] sm:max-w-none">
+                  <Icon name="CheckIcon" size={9} className="text-emerald-400 shrink-0" />
+                  <span className="truncate">{property.discountLabel || `${property.discountPercent}% Off on all bookings`}</span>
+                </span>
               </div>
             ) : (
               <p className="text-[7px] sm:text-[8px] text-zinc-500 font-medium line-clamp-1">Excl. taxes</p>
