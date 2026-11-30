@@ -12,6 +12,7 @@ interface SidebarProps {
 
 const navItems = [
   { id: 'overview', label: 'Overview', icon: 'ChartBarIcon' },
+  { id: 'discounts-offers', label: 'Discounts & Offers', icon: 'TagIcon' },
   { id: 'properties', label: 'Properties', icon: 'HomeIcon' },
   { id: 'bookings', label: 'Bookings', icon: 'CalendarDaysIcon' },
   { id: 'earnings', label: 'Earnings', icon: 'BanknotesIcon' },

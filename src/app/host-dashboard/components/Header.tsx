@@ -19,6 +19,7 @@ interface HeaderProps {
 const Header = ({ activeTab, setActiveTab, hostName, hostPhotoUrl }: HeaderProps) => {
   const navItems = [
     { id: 'overview', label: 'Overview', icon: 'ChartBarIcon' },
+    { id: 'discounts-offers', label: 'Discounts', icon: 'TagIcon' },
     { id: 'properties', label: 'Properties', icon: 'HomeIcon' },
     { id: 'bookings', label: 'Bookings', icon: 'CalendarDaysIcon' },
     { id: 'earnings', label: 'Earnings', icon: 'BanknotesIcon' },

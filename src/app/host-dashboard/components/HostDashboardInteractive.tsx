@@ -23,6 +23,7 @@ import {
   Lock,
   Gift,
   AlertTriangle,
+  Tag,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { resetCancellationPenalty } from '@/lib/booking-actions';
@@ -33,6 +34,7 @@ import { getUnreadCounts } from '@/lib/chat-actions';
 import Overview from './Overview';
 import Properties from './Properties';
 import Bookings from './Bookings';
+import DiscountsOffers from './DiscountsOffers';
 import RealTimeChat from '@/components/chat/RealTimeChat';
 import Earnings from './Earnings';
 import Profile from './Profile';
@@ -93,6 +95,7 @@ const HostDashboardInteractive = ({
 
   type TabType =
     | 'overview'
+    | 'discounts-offers'
     | 'properties'
     | 'bookings'
     | 'earnings'
@@ -632,7 +635,7 @@ const HostDashboardInteractive = ({
     const tab = searchParams.get('tab') as TabType;
     if (tab && [
       'overview', 'properties', 'bookings', 'earnings', 'profile',
-      'occupancy-pulse', 'revenue-velocity', 'financial-treasury',
+      'discounts-offers', 'occupancy-pulse', 'revenue-velocity', 'financial-treasury',
       'unified-inbox', 'aura-quality', 'amenity-upsell',
       'cleaning-maintenance', 'disputes', 'availability', 'support-chat',
       'banking-details', 'payout-history'
@@ -1170,6 +1173,7 @@ const HostDashboardInteractive = ({
 
   const navItems = [
     { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+    { id: 'discounts-offers', label: 'Discounts & Offers', subtitle: 'Boost Bookings', icon: Tag },
     { id: 'occupancy-pulse', label: 'Occupancy Pulse', icon: Calendar },
     { id: 'revenue-velocity', label: 'Revenue Velocity', icon: DollarSign },
     { id: 'banking-details', label: 'Banking & KYC', icon: Banknote },
@@ -1439,6 +1443,9 @@ const HostDashboardInteractive = ({
                     <Bookings bookings={bookings} searchTerm={bookingSearchTerm} setSearchTerm={setBookingSearchTerm} onAction={handleAction} />
                   )}
                   {activeTab === 'earnings' && <Earnings earnings={hostData.transactions} />}
+                  {activeTab === 'discounts-offers' && (
+                    <DiscountsOffers properties={properties} onUpdate={fetchProperties} />
+                  )}
                   {activeTab === 'occupancy-pulse' && <OccupancyPulse bookings={bookings} />}
                   {activeTab === 'revenue-velocity' && <RevenueForecasting bookings={bookings} />}
                   {activeTab === 'unified-inbox' && <UnifiedInbox inboxContext={inboxContext} />}
