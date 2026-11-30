@@ -115,6 +115,11 @@ const HostDashboardInteractive = ({
   
   // Local state for UI responsiveness, initialized from hostData
   const [properties, setProperties] = useState<Property[]>(hostData.properties);
+  const [bookings, setBookings] = useState<any[]>(hostData.bookings || []);
+  
+  useEffect(() => {
+    setBookings(hostData.bookings || []);
+  }, [hostData.bookings]);
   
   // Sync local state when store changes (e.g., from other components)
   useEffect(() => {
@@ -1058,10 +1063,16 @@ const HostDashboardInteractive = ({
             console.error('Error updating property:', json.error);
             alert(`Failed to update property: ${json.error || 'Unknown error'}`);
           } else {
+            const updatedProperty = json.data as Property;
             setProperties((prev) =>
-              prev.map((p) => (p.id === propertyToEdit.id ? (json.data as Property) : p))
+              prev.map((p) => (p.id === propertyToEdit.id ? updatedProperty : p))
+            );
+            // Immediately sync updated property tier/types to bookings so BookingCard updates immediately
+            setBookings((prev) =>
+              prev.map((b) => (b.property_id === propertyToEdit.id ? { ...b, properties: updatedProperty } : b))
             );
             fetchProperties();
+            router.refresh();
           }
         } catch (err) {
           console.error('Unexpected error updating property:', err);
@@ -1356,7 +1367,7 @@ const HostDashboardInteractive = ({
                   {activeTab === 'overview' && (
                     <Overview
                       properties={properties}
-                      bookings={hostData.bookings}
+                      bookings={bookings}
                       earnings={hostData.earnings}
                       reviews={hostData.reviews}
                       disputes={disputes}
@@ -1367,7 +1378,7 @@ const HostDashboardInteractive = ({
                   {activeTab === 'properties' && (
                     <Properties
                       properties={properties}
-                      bookings={hostData.bookings}
+                      bookings={bookings}
                       onAddProperty={() => {
                         setPropertyToEdit(null);
                         setIsModalOpen(true);
@@ -1425,11 +1436,11 @@ const HostDashboardInteractive = ({
                     />
                   )}
                   {activeTab === 'bookings' && (
-                    <Bookings bookings={hostData.bookings} searchTerm={bookingSearchTerm} setSearchTerm={setBookingSearchTerm} onAction={handleAction} />
+                    <Bookings bookings={bookings} searchTerm={bookingSearchTerm} setSearchTerm={setBookingSearchTerm} onAction={handleAction} />
                   )}
                   {activeTab === 'earnings' && <Earnings earnings={hostData.transactions} />}
-                  {activeTab === 'occupancy-pulse' && <OccupancyPulse bookings={hostData.bookings} />}
-                  {activeTab === 'revenue-velocity' && <RevenueForecasting bookings={hostData.bookings} />}
+                  {activeTab === 'occupancy-pulse' && <OccupancyPulse bookings={bookings} />}
+                  {activeTab === 'revenue-velocity' && <RevenueForecasting bookings={bookings} />}
                   {activeTab === 'unified-inbox' && <UnifiedInbox inboxContext={inboxContext} />}
                   {activeTab === 'aura-quality' && <AuraQualityScore properties={properties} onUpdate={fetchProperties} />}
                   {activeTab === 'amenity-upsell' && <DynamicAmenityUpsell />}

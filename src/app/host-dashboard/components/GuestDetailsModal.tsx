@@ -277,6 +277,16 @@ const GuestDetailsModal: React.FC<GuestDetailsModalProps> = ({ userId, isOpen, o
                               <span>Guest: <strong className="text-zinc-200">{resolvedGuestName || guest?.name || 'All Guests'}</strong></span>
                             </span>
                             <span className="text-zinc-600">•</span>
+                            <span className="text-zinc-400 flex items-center gap-1">
+                              <Icon name="HomeIcon" size={12} className="text-emerald-400/80 shrink-0" />
+                              <span className="text-zinc-200">{booking?.properties?.title || (booking?.properties as any)?.name || 'Property'}</span>
+                              {((booking?.properties as any)?.tier || (booking?.properties as any)?.type) && (
+                                <span className="text-[9px] px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-300 font-semibold border border-emerald-500/20 uppercase">
+                                  {(booking?.properties as any).tier || (booking?.properties as any).type}
+                                </span>
+                              )}
+                            </span>
+                            <span className="text-zinc-600">•</span>
                             <span className="text-zinc-400">
                               Status: <strong className="text-rose-400 font-mono">Cancelled</strong>
                             </span>

@@ -138,12 +138,26 @@ export default async function HostDashboardPage() {
       }
       return acc;
     }, {});
-    const roomType = Object.keys(roomTypeCounts).length > 0 
+    let roomType = Object.keys(roomTypeCounts).length > 0 
       ? Object.entries(roomTypeCounts).map(([type, count]) => {
           const price = roomTypePrices[type];
           return `${type} (${count})${price ? ` ₹${Number(price).toLocaleString('en-IN')}` : ''}`;
         }).join(', ') 
       : null;
+
+    // Sanitize stale roomType against current property tier
+    const propTier = (((b.properties as any)?.tier || (b.properties as any)?.type || '') as string).trim().toLowerCase();
+    if (roomType) {
+      const lower = roomType.toLowerCase();
+      if ((propTier === 'dormitory' || propTier === 'dorm' || propTier.includes('dorm')) && 
+          (lower.includes('apartment') || lower.includes('home') || lower.includes('villa') || lower.includes('resort') || lower.includes('tent'))) {
+        roomType = null;
+      } else if (propTier === 'apartment' && (lower.includes('dorm') || lower.includes('tent') || lower.includes('resort') || lower.includes('villa'))) {
+        roomType = null;
+      } else if ((propTier === 'home stay' || propTier === 'homestay') && (lower.includes('dorm') || lower.includes('apartment') || lower.includes('tent') || lower.includes('resort'))) {
+        roomType = null;
+      }
+    }
 
     // Attach payout transfer status so Reserve section can show it (same as Financial Ledger)
     const transfer = transferMap[b.id];

@@ -194,8 +194,44 @@ const BookingCard = ({ booking, onAction }: BookingCardProps) => {
     const baseAmount = hostPricing.hostBaseAmount;
     const unitPricePerNight = baseAmount > 0 ? Math.round(baseAmount / (nights * totalRooms)) : 0;
 
-    // 1. If explicit room_type was set (from booking_rooms):
+    const propTier = (((booking.properties as any)?.tier || (booking.properties as any)?.type || '') as string).trim().toLowerCase();
+    const propertyRoomTypes: string[] = Array.isArray((booking.properties as any)?.room_types)
+      ? (booking.properties as any).room_types
+      : ((booking.properties as any)?.room_type_counts ? Object.keys((booking.properties as any).room_type_counts) : []);
+
+    // Detect if an existing booking.room_type is stale relative to current property tier
+    let isStaleRoomType = false;
     if (booking.room_type) {
+      const lower = booking.room_type.toLowerCase();
+      if (propTier === 'dormitory' || propTier === 'dorm' || propTier.includes('dorm')) {
+        if (lower.includes('apartment') || lower.includes('home') || lower.includes('villa') || lower.includes('resort') || lower.includes('tent')) {
+          isStaleRoomType = true;
+        }
+      } else if (propTier === 'apartment') {
+        if (lower.includes('dorm') || lower.includes('tent') || lower.includes('resort') || lower.includes('villa')) {
+          isStaleRoomType = true;
+        }
+      } else if (propTier === 'home stay' || propTier === 'homestay' || propTier === 'home') {
+        if (lower.includes('dorm') || lower.includes('apartment') || lower.includes('tent') || lower.includes('resort')) {
+          isStaleRoomType = true;
+        }
+      } else if (propTier === 'villa') {
+        if (lower.includes('dorm') || lower.includes('apartment') || lower.includes('tent') || lower.includes('resort')) {
+          isStaleRoomType = true;
+        }
+      } else if (propTier === 'tent' || propTier === 'camp' || propTier === 'tents') {
+        if (lower.includes('dorm') || lower.includes('apartment') || lower.includes('villa') || lower.includes('home')) {
+          isStaleRoomType = true;
+        }
+      } else if (propTier === 'hotel') {
+        if (lower.includes('dorm') || lower.includes('apartment') || lower.includes('tent')) {
+          isStaleRoomType = true;
+        }
+      }
+    }
+
+    // 1. If explicit room_type was set (from booking_rooms) AND not stale:
+    if (booking.room_type && !isStaleRoomType) {
       const match = booking.room_type.match(/^(.*?)(?:\s(?:₹|Rs\.)\s?([\d,.]+))?$/);
       if (match) {
         const name = match[1].trim();
@@ -207,14 +243,28 @@ const BookingCard = ({ booking, onAction }: BookingCardProps) => {
     }
 
     // 2. Derive room type name based on property tier, room types, and booking price
-    const propTier = (((booking.properties as any)?.tier || (booking.properties as any)?.type || '') as string).trim().toLowerCase();
-    const propertyRoomTypes: string[] = Array.isArray((booking.properties as any)?.room_types)
-      ? (booking.properties as any).room_types
-      : ((booking.properties as any)?.room_type_counts ? Object.keys((booking.properties as any).room_type_counts) : []);
-
     let name = '';
 
-    if (propTier === 'resort') {
+    if (propTier === 'dormitory' || propTier === 'dorm' || propTier.includes('dorm')) {
+      const dormTypes = propertyRoomTypes.filter(t => !t.toLowerCase().includes('entire') && !t.toLowerCase().includes('resort') && !t.toLowerCase().includes('apartment'));
+      if (dormTypes.length > 0) {
+        const roomTypePrices = (booking.properties as any)?.room_type_prices || {};
+        let closestType = dormTypes[0];
+        let smallestDiff = Infinity;
+        for (const t of dormTypes) {
+          if (roomTypePrices[t]) {
+            const diff = Math.abs(Number(roomTypePrices[t]) - unitPricePerNight);
+            if (diff < smallestDiff) {
+              smallestDiff = diff;
+              closestType = t;
+            }
+          }
+        }
+        name = `${closestType} (${totalRooms})`;
+      } else {
+        name = `Dorm Bed (${totalRooms})`;
+      }
+    } else if (propTier === 'resort') {
       const standardPrice = Number((booking.properties as any)?.standard_price || 0);
       // Entire Resort is ONLY valid if the booking rate per night is consistent with an Entire Resort buyout (e.g. >= 10,000 or >= 50% standard_price)
       const isEntireResortRate = unitPricePerNight >= Math.min(10000, standardPrice > 0 ? standardPrice * 0.5 : 10000);
@@ -456,9 +506,14 @@ const BookingCard = ({ booking, onAction }: BookingCardProps) => {
               <h3 className="text-base sm:text-lg md:text-xl font-heading font-black text-white leading-tight break-words">
                 {booking.guest?.name?.trim() ? booking.guest.name : 'Verified Guest'}
               </h3>
-              <p className="text-xs md:text-sm text-zinc-400 font-bold flex items-center gap-1.5 mt-0.5 break-words">
+              <p className="text-xs md:text-sm text-zinc-400 font-bold flex items-center gap-1.5 mt-0.5 break-words flex-wrap">
                 <Icon name="HomeIcon" size={14} className="text-emerald-400/80 shrink-0" />
                 <span className="opacity-90">{booking.properties?.title || booking.properties?.name || 'Property'}</span>
+                {(booking.properties?.tier || booking.properties?.type) && (
+                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 font-bold border border-emerald-500/30 uppercase tracking-wider">
+                    {booking.properties.tier || booking.properties.type}
+                  </span>
+                )}
               </p>
             </div>
           </div>
