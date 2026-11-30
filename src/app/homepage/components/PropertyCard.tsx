@@ -108,54 +108,42 @@ const PropertyCard = ({
           </div>
         </Swiper>
 
+        {/* 3D Diagonal Corner Ribbon Banner (Top-Left - Matching User Request) */}
+        {property.discountPercent !== undefined && property.discountPercent > 0 && (
+          <div className="absolute top-0 left-0 w-28 h-28 sm:w-32 sm:h-32 overflow-hidden z-20 pointer-events-none">
+            <motion.div
+              initial={{ scale: 0.85, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={{ duration: 0.3 }}
+              className="absolute -left-10 top-5 sm:top-6 w-44 sm:w-48 -rotate-45 py-1 sm:py-1.5 flex items-center justify-center bg-gradient-to-r from-[#b91c1c] via-[#ef4444] to-[#b91c1c] border-y border-white/30 cursor-pointer pointer-events-auto"
+              style={{
+                boxShadow: '0 4px 18px rgba(239, 68, 68, 0.55), 0 2px 5px rgba(0,0,0,0.7)',
+              }}
+            >
+              {/* 3D Cylindrical Highlight Stripes */}
+              <div className="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-white/10 via-white/70 to-white/10" />
+              <div className="absolute bottom-0 inset-x-0 h-[2px] bg-gradient-to-r from-black/20 via-black/60 to-black/20" />
+
+              {/* Laser Light Sweep Shimmer Animation */}
+              <motion.div
+                className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/50 to-transparent skew-x-12 pointer-events-none"
+                animate={{ translateX: ['-100%', '200%'] }}
+                transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut', repeatDelay: 0.8 }}
+              />
+
+              {/* Bold White Text */}
+              <span className="relative z-10 text-white font-black text-[9px] sm:text-[11px] tracking-wider uppercase drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)] select-none">
+                {property.discountPercent}% OFF
+              </span>
+            </motion.div>
+          </div>
+        )}
+
         {/* Badges Overlay (Top Row) */}
         <div className="absolute top-2 sm:top-3 left-2 sm:left-3 right-2 sm:right-3 z-20 flex justify-between items-center pointer-events-none">
-          {/* Left: Animated Discount Badge (or Guest Favourite) */}
+          {/* Left: Guest Favourite (only if no discount active) */}
           <div className="flex items-center gap-1.5 pointer-events-auto">
-            {property.discountPercent !== undefined && property.discountPercent > 0 ? (
-              <motion.div
-                animate={{
-                  scale: [1, 1.03, 1],
-                  boxShadow: [
-                    "0 0 8px rgba(16, 185, 129, 0.35)",
-                    "0 0 22px rgba(16, 185, 129, 0.8)",
-                    "0 0 8px rgba(16, 185, 129, 0.35)"
-                  ]
-                }}
-                transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
-                className="relative overflow-hidden bg-gradient-to-r from-zinc-950/95 via-emerald-950/90 to-zinc-950/95 backdrop-blur-xl border border-emerald-400/75 rounded-tl-xl rounded-br-xl rounded-tr-xs rounded-bl-xs px-3 py-1 flex items-center gap-1.5 whitespace-nowrap shrink-0 shadow-2xl transform -skew-x-6 cursor-pointer"
-              >
-                {/* Laser Light Sweep Shimmer Animation */}
-                <motion.div
-                  className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-emerald-300/40 to-transparent skew-x-12 pointer-events-none"
-                  animate={{ translateX: ["-100%", "200%"] }}
-                  transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut", repeatDelay: 0.8 }}
-                />
-
-                {/* Inner content kept upright */}
-                <div className="flex items-center gap-1.5 transform skew-x-6">
-                  {/* Pulsing Live Beacon Dot */}
-                  <span className="relative flex h-2 w-2 shrink-0">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                    <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400 shadow-[0_0_6px_#34d399]"></span>
-                  </span>
-
-                  {/* Swaying Lightning Bolt Accent */}
-                  <motion.span
-                    animate={{ rotate: [-6, 6, -6], scale: [1, 1.15, 1] }}
-                    transition={{ duration: 1.6, repeat: Infinity, ease: "easeInOut" }}
-                    className="text-amber-400 text-[10px] sm:text-xs shrink-0 select-none inline-block"
-                  >
-                    ⚡
-                  </motion.span>
-
-                  {/* Animated Text */}
-                  <span className="text-white font-black text-[9px] sm:text-[11px] tracking-wider uppercase">
-                    {property.discountPercent}% <span className="text-emerald-400 font-extrabold">OFF</span>
-                  </span>
-                </div>
-              </motion.div>
-            ) : isGuestFavourite ? (
+            {(!property.discountPercent || property.discountPercent <= 0) && isGuestFavourite && (
               <motion.div
                 initial={{ x: -10, opacity: 0 }}
                 animate={{ x: 0, opacity: 1 }}
@@ -167,7 +155,7 @@ const PropertyCard = ({
                   <span className="sm:hidden">Top</span>
                 </span>
               </motion.div>
-            ) : null}
+            )}
           </div>
 
           {/* Right: Wishlist Heart */}
