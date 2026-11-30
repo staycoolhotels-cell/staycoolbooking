@@ -118,12 +118,12 @@ const PropertyCard = ({
                   scale: [1, 1.03, 1],
                   boxShadow: [
                     "0 0 8px rgba(16, 185, 129, 0.35)",
-                    "0 0 20px rgba(16, 185, 129, 0.8)",
+                    "0 0 22px rgba(16, 185, 129, 0.8)",
                     "0 0 8px rgba(16, 185, 129, 0.35)"
                   ]
                 }}
                 transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
-                className="relative overflow-hidden bg-gradient-to-r from-zinc-950/95 via-emerald-950/85 to-zinc-950/95 backdrop-blur-xl border border-emerald-400/60 rounded-full px-2.5 sm:px-3 py-1 flex items-center gap-1.5 whitespace-nowrap shrink-0 shadow-lg cursor-pointer"
+                className="relative overflow-hidden bg-gradient-to-r from-zinc-950/95 via-emerald-950/90 to-zinc-950/95 backdrop-blur-xl border border-emerald-400/75 rounded-tl-xl rounded-br-xl rounded-tr-xs rounded-bl-xs px-3 py-1 flex items-center gap-1.5 whitespace-nowrap shrink-0 shadow-2xl transform -skew-x-6 cursor-pointer"
               >
                 {/* Laser Light Sweep Shimmer Animation */}
                 <motion.div
@@ -132,25 +132,28 @@ const PropertyCard = ({
                   transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut", repeatDelay: 0.8 }}
                 />
 
-                {/* Pulsing Live Beacon Dot */}
-                <span className="relative flex h-2 w-2 shrink-0">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400 shadow-[0_0_6px_#34d399]"></span>
-                </span>
+                {/* Inner content kept upright */}
+                <div className="flex items-center gap-1.5 transform skew-x-6">
+                  {/* Pulsing Live Beacon Dot */}
+                  <span className="relative flex h-2 w-2 shrink-0">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                    <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400 shadow-[0_0_6px_#34d399]"></span>
+                  </span>
 
-                {/* Swaying Lightning Bolt Accent */}
-                <motion.span
-                  animate={{ rotate: [-6, 6, -6], scale: [1, 1.15, 1] }}
-                  transition={{ duration: 1.6, repeat: Infinity, ease: "easeInOut" }}
-                  className="text-amber-400 text-[10px] sm:text-xs shrink-0 select-none inline-block"
-                >
-                  ⚡
-                </motion.span>
+                  {/* Swaying Lightning Bolt Accent */}
+                  <motion.span
+                    animate={{ rotate: [-6, 6, -6], scale: [1, 1.15, 1] }}
+                    transition={{ duration: 1.6, repeat: Infinity, ease: "easeInOut" }}
+                    className="text-amber-400 text-[10px] sm:text-xs shrink-0 select-none inline-block"
+                  >
+                    ⚡
+                  </motion.span>
 
-                {/* Animated Text */}
-                <span className="text-white font-black text-[9px] sm:text-[11px] tracking-wider uppercase">
-                  {property.discountPercent}% <span className="text-emerald-400 font-extrabold">OFF</span>
-                </span>
+                  {/* Animated Text */}
+                  <span className="text-white font-black text-[9px] sm:text-[11px] tracking-wider uppercase">
+                    {property.discountPercent}% <span className="text-emerald-400 font-extrabold">OFF</span>
+                  </span>
+                </div>
               </motion.div>
             ) : isGuestFavourite ? (
               <motion.div
