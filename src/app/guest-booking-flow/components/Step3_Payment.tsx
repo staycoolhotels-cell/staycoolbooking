@@ -8,6 +8,7 @@ import { Loader2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { supabase } from '@/lib/supabaseClient';
+import { calculateApplicableDiscount, extractDiscounts } from '@/lib/discounts';
 
 interface Step3Props {
   bookingCart: Property[];
@@ -323,14 +324,24 @@ const Step3_Payment = ({ bookingCart, filters, verificationData, onNext, onBack 
   // Zero platform commission from guest (service fee = 0)
   const serviceFee = 0;
 
-  // Calculate Bulk Discount using property's custom discount (disabled for Entire Resort and Entire Apartment)
-  let discount = 0;
-  const bulkDiscountPercentage = isEntireBuyout ? 0 : (property?.bulk_booking_discount !== undefined && property?.bulk_booking_discount !== null ? property.bulk_booking_discount : 10);
+  // Calculate discount using property promotional discounts (festival, special offer, long stay, early bird) + bulk booking
+  const propertyDiscounts = useMemo(() => extractDiscounts(property), [property]);
+  const discountResult = useMemo(() => {
+    return calculateApplicableDiscount({
+      baseTotal,
+      nights: nightCount,
+      checkInDate: filters.checkIn,
+      bookingType: bookingType as 'single' | 'bulk',
+      roomsToBook: effectiveRooms,
+      totalRooms,
+      bulkBookingDiscount: isEntireBuyout ? 0 : (property?.bulk_booking_discount !== undefined && property?.bulk_booking_discount !== null ? property.bulk_booking_discount : 10),
+      discounts: propertyDiscounts,
+    });
+  }, [baseTotal, nightCount, filters.checkIn, bookingType, effectiveRooms, totalRooms, isEntireBuyout, property?.bulk_booking_discount, propertyDiscounts]);
 
-  if (bookingType === 'bulk' && !isEntireBuyout) {
-    // If it's a bulk booking, apply the custom discount percentage
-    discount = baseTotal * (bulkDiscountPercentage / 100);
-  }
+  const discount = discountResult.amount;
+  const discountLabel = discountResult.label || 'Discount Savings';
+  const discountPercentage = discountResult.percentage;
 
   const discountedSubtotal = Math.max(0, baseTotal - discount);
   
@@ -370,7 +381,7 @@ const Step3_Payment = ({ bookingCart, filters, verificationData, onNext, onBack 
         guests: filters.guests,
         bookingType,
         roomCount: effectiveRooms,
-        bulkBookingDiscount: bookingType === 'bulk' ? bulkDiscountPercentage : 0,
+        bulkBookingDiscount: discountPercentage,
         amenities: selectedAmenitiesList,
         selectedRoomIds: parsedRoomIds,
         hasFreeCancellation: filters.hasFreeCancellation,
@@ -780,7 +791,10 @@ const Step3_Payment = ({ bookingCart, filters, verificationData, onNext, onBack 
           )}
           {discount > 0 && (
             <div className="flex justify-between text-sm text-green-400">
-              <span>Bulk Discount Savings</span>
+              <span className="flex items-center gap-1.5">
+                <Icon name="TagIcon" size={14} className="shrink-0" />
+                <span>{discountLabel}</span>
+              </span>
               <span>-₹{discount.toLocaleString('en-IN')}</span>
             </div>
           )}

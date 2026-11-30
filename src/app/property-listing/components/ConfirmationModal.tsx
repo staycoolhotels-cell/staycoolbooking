@@ -16,6 +16,7 @@ interface ConfirmationModalProps {
         pricePerNight: number;
         totalPrice: number;
         discount: number;
+        discountLabel?: string;
         propertyName: string;
     };
 }
@@ -52,7 +53,7 @@ const ConfirmationModal = ({
                     </div>
                     {bookingDetails.discount > 0 && (
                         <div className="flex justify-between items-center text-sm text-green-400">
-                            <span>Bulk Discount</span>
+                            <span>{bookingDetails.discountLabel || 'Discount Savings'}</span>
                             <span>- ₹{bookingDetails.discount.toLocaleString('en-IN')}</span>
                         </div>
                     )}

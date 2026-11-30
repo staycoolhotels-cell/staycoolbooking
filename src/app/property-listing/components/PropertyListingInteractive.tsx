@@ -151,6 +151,7 @@ interface PropertyData {
   roomTypeWeekendPrices?: Record<string, number>;
   roomTypeSpecs?: Record<string, any>;
   weekendPrice?: number;
+  discounts?: any;
 }
 
 interface PropertyListingInteractiveProps {
@@ -488,6 +489,7 @@ const PropertyListingInteractive = ({ propertyData }: PropertyListingInteractive
                   weekendPrice={propertyData.weekendPrice}
                   roomTypeCounts={propertyData.roomTypeCounts}
                   roomTypeSpecs={propertyData.roomTypeSpecs}
+                  discounts={propertyData.discounts || (propertyData.roomTypeAmenities as any)?._discounts}
                 />
               </div>
             </div>
@@ -540,6 +542,7 @@ const PropertyListingInteractive = ({ propertyData }: PropertyListingInteractive
                   weekendPrice={propertyData.weekendPrice}
                   roomTypeCounts={propertyData.roomTypeCounts}
                   roomTypeSpecs={propertyData.roomTypeSpecs}
+                  discounts={propertyData.discounts || (propertyData.roomTypeAmenities as any)?._discounts}
                 />
               </div>
             </div>

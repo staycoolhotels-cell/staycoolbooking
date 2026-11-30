@@ -11,6 +11,7 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'; // Assuming 
 import ConfirmationModal from './ConfirmationModal';
 import { supabase } from '@/lib/supabaseClient'; // Ensure this matches your project structure
 import { toast } from 'sonner';
+import { calculateApplicableDiscount, getPreviewDiscount, extractDiscounts } from '@/lib/discounts';
 
 interface UpsellAmenity {
   id: string;
@@ -41,6 +42,7 @@ interface BookingCardProps {
   weekendPrice?: number;
   roomTypeCounts?: Record<string, number>;
   roomTypeSpecs?: Record<string, { guestsCount?: number; bed?: string; sqft?: string | number; view?: string }>;
+  discounts?: any;
 }
 
 const BookingCard = ({
@@ -63,6 +65,7 @@ const BookingCard = ({
   weekendPrice = 0,
   roomTypeCounts = {},
   roomTypeSpecs = {},
+  discounts = null,
 }: BookingCardProps) => {
   const router = useRouter();
   const [isHydrated, setIsHydrated] = useState(false);
@@ -421,7 +424,7 @@ const BookingCard = ({
     if (disallowedTypes.some(disallowed => type.includes(disallowed))) return false;
     // Entire Resort or Entire Apartment NEVER allows bulk booking
     if (hotelRoomTypes.includes('Entire Resort') || selectedHotelRoomType === 'Entire Resort' ||
-        hotelRoomTypes.includes('Entire Apartment') || selectedHotelRoomType === 'Entire Apartment') return false;
+      hotelRoomTypes.includes('Entire Apartment') || selectedHotelRoomType === 'Entire Apartment') return false;
     return !disallowedTypes.some(disallowed => type.includes(disallowed));
   }, [safePropertyType, hotelRoomTypes, selectedHotelRoomType]);
 
@@ -505,9 +508,9 @@ const BookingCard = ({
             setAvailableRooms(data);
             // Cap selectedRooms if it exceeds newly fetched availableRooms
             if (bookingType === 'single') {
-                setSelectedRooms(1);
+              setSelectedRooms(1);
             } else {
-                setSelectedRooms(prev => Math.min(prev, data));
+              setSelectedRooms(prev => Math.min(prev, data));
             }
           }
         }
@@ -668,7 +671,7 @@ const BookingCard = ({
   // Helper to get room-specific price for a specific date
   const getRoomPriceForDate = (roomType: string | null, date: Date) => {
     const isWeekendDay = isWeekend(date);
-    
+
     if (isWeekendDay) {
       // 1. Check room type weekend price
       if (roomType && roomTypeWeekendPrices) {
@@ -685,7 +688,7 @@ const BookingCard = ({
         return Number(weekendPrice);
       }
     }
-    
+
     // Regular weekday price
     if (roomType && roomTypePrices) {
       if (roomTypePrices[roomType] !== undefined) {
@@ -777,7 +780,7 @@ const BookingCard = ({
     }
     return (pricePerNight || 0) * (selectedRooms > 0 ? selectedRooms : 0);
   }, [isHotelOrResort, selectedRoomCountsByType, roomTypePrices, pricePerNight, selectedRooms]);
-  
+
   const weekdayTotal = useMemo(() => {
     if (nights <= 0 || stayDates.length === 0) return 0;
     const weekdayDates = stayDates.filter(d => !isWeekend(d));
@@ -889,19 +892,30 @@ const BookingCard = ({
   // Zero platform service fee for guests
   const serviceFee = 0;
 
-  // Discounts
-  let discount = 0;
-  if (bookingType === 'bulk') {
-    if (bulkBookingDiscount !== undefined) {
-      discount = baseTotal * (bulkBookingDiscount / 100);
-    } else {
-      if (roomsToBook === totalRooms && totalRooms > 1) {
-        discount = baseTotal * 0.10; // 10% off for entire property
-      } else if (roomsToBook >= 5) {
-        discount = baseTotal * 0.05; // 5% off for 5+ rooms
-      }
-    }
-  }
+  // Discounts: extract promotional discounts (festival, special offer, long stay, early bird) + bulk booking
+  const parsedDiscounts = useMemo(() => {
+    return extractDiscounts(discounts);
+  }, [discounts]);
+
+  const previewDiscount = useMemo(() => {
+    return getPreviewDiscount(parsedDiscounts, displayPrice);
+  }, [parsedDiscounts, displayPrice]);
+
+  const discountResult = useMemo(() => {
+    return calculateApplicableDiscount({
+      baseTotal,
+      nights,
+      checkInDate: checkIn,
+      bookingType,
+      roomsToBook,
+      totalRooms,
+      bulkBookingDiscount,
+      discounts: parsedDiscounts,
+    });
+  }, [baseTotal, nights, checkIn, bookingType, roomsToBook, totalRooms, bulkBookingDiscount, parsedDiscounts]);
+
+  const discount = discountResult.amount;
+  const discountLabel = discountResult.label || 'Discount Savings';
 
   const discountedTotal = Math.max(0, baseTotal - discount);
 
@@ -1142,7 +1156,7 @@ const BookingCard = ({
 
   return (
     <LocalizationProvider dateAdapter={AdapterDateFns}>
-    <div className="bg-zinc-900/95 backdrop-blur-md border border-sky-500/30 shadow-xl shadow-sky-900/20 rounded-3xl p-4 md:p-5 relative">
+      <div className="bg-zinc-900/95 backdrop-blur-md border border-sky-500/30 shadow-xl shadow-sky-900/20 rounded-3xl p-4 md:p-5 relative">
         {(userRole === 'host' || userRole === 'admin') ? (
           <div className="text-center py-8 px-4">
             <div className="w-16 h-16 bg-sky-500/10 rounded-full flex items-center justify-center mx-auto mb-6 border border-sky-500/20">
@@ -1164,22 +1178,53 @@ const BookingCard = ({
             {/* Header: Price & Rating + Bulk Booking Pill Button */}
             <div className="flex items-start justify-between mb-4">
               <div>
-                <div className="flex items-baseline gap-1">
+                <div className="flex items-baseline gap-1.5 flex-wrap">
                   <span className="text-2xl sm:text-3xl font-black text-white tracking-tight">
                     {bookingType === 'bulk'
                       ? (roomsToBook > 0
-                          ? (nights > 0 ? `${currency}${total.toLocaleString('en-IN')}` : `${currency}${bulkPerNightTotal.toLocaleString('en-IN')}`)
-                          : `${currency}0`
-                        )
-                      : `${currency}${(nights > 0 ? averagePrice : displayPrice).toLocaleString('en-IN')}`
+                        ? (nights > 0 ? `${currency}${total.toLocaleString('en-IN')}` : `${currency}${bulkPerNightTotal.toLocaleString('en-IN')}`)
+                        : `${currency}0`
+                      )
+                      : (nights > 0
+                          ? (discount > 0
+                              ? `${currency}${Math.max(1, Math.round(discountedTotal / nights)).toLocaleString('en-IN')}`
+                              : `${currency}${averagePrice.toLocaleString('en-IN')}`)
+                          : (previewDiscount.hasDiscount
+                              ? `${currency}${Math.max(1, Math.round(displayPrice * (1 - previewDiscount.percentage / 100))).toLocaleString('en-IN')}`
+                              : `${currency}${displayPrice.toLocaleString('en-IN')}`))
                     }
                   </span>
+                  {bookingType === 'single' && (
+                    nights > 0 ? (
+                      discount > 0 && (
+                        <>
+                          <span className="text-xs sm:text-sm font-semibold text-slate-500 line-through">
+                            {currency}{Math.round(averagePrice).toLocaleString('en-IN')}
+                          </span>
+                          <span className="px-1.5 py-0.5 rounded text-[10px] font-extrabold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+                            {discountResult.percentage}% OFF
+                          </span>
+                        </>
+                      )
+                    ) : (
+                      previewDiscount.hasDiscount && (
+                        <>
+                          <span className="text-xs sm:text-sm font-semibold text-slate-500 line-through">
+                            {currency}{displayPrice.toLocaleString('en-IN')}
+                          </span>
+                          <span className="px-1.5 py-0.5 rounded text-[10px] font-extrabold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+                            {previewDiscount.percentage}% OFF
+                          </span>
+                        </>
+                      )
+                    )
+                  )}
                   <span className="text-slate-400 text-xs font-medium">
                     {bookingType === 'bulk'
                       ? (roomsToBook > 0
-                          ? (nights > 0 ? '/ total' : '/ night')
-                          : (nights > 0 ? '/ total' : '/ night')
-                        )
+                        ? (nights > 0 ? '/ total' : '/ night')
+                        : (nights > 0 ? '/ total' : '/ night')
+                      )
                       : (nights > 0 ? '/ night (average)' : '/ night')
                     }
                   </span>
@@ -1206,11 +1251,10 @@ const BookingCard = ({
                     setSelectedRoomIds([]);
                   }
                 }}
-                className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-all shadow-md active:scale-95 ${
-                  bookingType === 'bulk'
-                    ? 'bg-sky-400 text-black shadow-sky-500/30'
-                    : 'bg-[#00b4d8] hover:bg-[#0096c7] text-white shadow-cyan-500/25'
-                }`}
+                className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-all shadow-md active:scale-95 ${bookingType === 'bulk'
+                  ? 'bg-sky-400 text-black shadow-sky-500/30'
+                  : 'bg-[#00b4d8] hover:bg-[#0096c7] text-white shadow-cyan-500/25'
+                  }`}
               >
                 <Icon name="UserGroupIcon" size={15} />
                 <span>{bookingType === 'bulk' ? `Single ${unitName}` : 'Bulk Booking'}</span>
@@ -1394,11 +1438,10 @@ const BookingCard = ({
                         setGuests(prev => Math.min(prev, specs.guestsCount));
                       }
                     }}
-                    className={`relative rounded-2xl p-4 transition-all cursor-pointer border ${
-                      isSelected
-                        ? 'bg-[#0b1322] border-sky-500/80 shadow-lg shadow-sky-950/40 ring-1 ring-sky-500/30'
-                        : 'bg-[#0c121e]/90 border-slate-800/80 hover:border-slate-700'
-                    }`}
+                    className={`relative rounded-2xl p-4 transition-all cursor-pointer border ${isSelected
+                      ? 'bg-[#0b1322] border-sky-500/80 shadow-lg shadow-sky-950/40 ring-1 ring-sky-500/30'
+                      : 'bg-[#0c121e]/90 border-slate-800/80 hover:border-slate-700'
+                      }`}
                   >
                     {/* Room Name & Rooms Left Badge */}
                     <div className="flex items-center justify-between mb-3 gap-2">
@@ -1443,12 +1486,29 @@ const BookingCard = ({
                       {/* Right Column: Price & Selection */}
                       <div className="flex flex-col justify-between h-full py-0.5 pl-1">
                         <div>
-                          <div className="text-xs text-slate-400">
-                            <span className="text-white font-bold text-sm">
-                              {currency}{roomPrice.toLocaleString('en-IN')}
-                            </span>{' '}
-                            / night
-                          </div>
+                          {(() => {
+                            const effectivePct = discountResult.hasDiscount ? discountResult.percentage : previewDiscount.percentage;
+                            const discountedRoomPrice = effectivePct > 0 ? Math.max(1, Math.round(roomPrice * (1 - effectivePct / 100))) : roomPrice;
+                            return (
+                              <div className="text-xs text-slate-400">
+                                {effectivePct > 0 ? (
+                                  <div className="flex items-baseline gap-1.5 flex-wrap">
+                                    <span className="text-white font-bold text-sm">
+                                      {currency}{discountedRoomPrice.toLocaleString('en-IN')}
+                                    </span>
+                                    <span className="text-[11px] text-slate-500 line-through">
+                                      {currency}{roomPrice.toLocaleString('en-IN')}
+                                    </span>
+                                  </div>
+                                ) : (
+                                  <span className="text-white font-bold text-sm">
+                                    {currency}{roomPrice.toLocaleString('en-IN')}
+                                  </span>
+                                )}{' '}
+                                / night
+                              </div>
+                            );
+                          })()}
                           <div className="text-[10px] text-slate-400">+ Taxes</div>
                         </div>
 
@@ -1456,11 +1516,10 @@ const BookingCard = ({
                         {bookingType === 'single' ? (
                           <div className="flex items-center gap-1.5 mt-2">
                             <div
-                              className={`w-5 h-5 rounded-full flex items-center justify-center transition-all ${
-                                isSelected
-                                  ? 'border-2 border-sky-400 bg-sky-950/40 shadow-[0_0_8px_rgba(56,189,248,0.5)]'
-                                  : 'border-2 border-slate-600 bg-transparent'
-                              }`}
+                              className={`w-5 h-5 rounded-full flex items-center justify-center transition-all ${isSelected
+                                ? 'border-2 border-sky-400 bg-sky-950/40 shadow-[0_0_8px_rgba(56,189,248,0.5)]'
+                                : 'border-2 border-slate-600 bg-transparent'
+                                }`}
                             >
                               {isSelected && (
                                 <div className="w-2 h-2 rounded-full bg-sky-400 shadow-[0_0_6px_rgba(56,189,248,0.9)]" />
@@ -1637,12 +1696,12 @@ const BookingCard = ({
                     </div>
                   )}
                   {discount > 0 && (
-                    <div className="flex justify-between text-emerald-400">
-                      <span className="flex items-center gap-1">
-                        <Icon name="TagIcon" size={14} />
-                        Bulk Discount Savings
+                    <div className="flex justify-between text-emerald-400 font-medium">
+                      <span className="flex items-center gap-1.5">
+                        <Icon name="TagIcon" size={14} className="shrink-0" />
+                        <span>{discountLabel}</span>
                       </span>
-                      <span>-{currency}{discount.toLocaleString()}</span>
+                      <span className="font-bold">-{currency}{discount.toLocaleString('en-IN')}</span>
                     </div>
                   )}
                   {serviceFee > 0 && (
@@ -1689,24 +1748,57 @@ const BookingCard = ({
             {/* Header: Price & Rating */}
             <div className="flex items-end justify-between mb-5 animate-in fade-in duration-300">
               <div>
-                <span className="text-2xl font-bold text-white">
-                  {bookingType === 'bulk'
-                    ? (roomsToBook > 0
+                <div className="flex items-baseline gap-1.5 flex-wrap">
+                  <span className="text-2xl font-bold text-white">
+                    {bookingType === 'bulk'
+                      ? (roomsToBook > 0
                         ? (nights > 0 ? `${currency}${total.toLocaleString()}` : `${currency}${bulkPerNightTotal.toLocaleString()}`)
                         : `${currency}0`
                       )
-                    : `${currency}${(nights > 0 ? averagePrice : displayPrice).toLocaleString('en-IN')}`
-                  }
-                </span>
-                <span className="text-stone-400 text-xs font-medium ml-1">
-                  {bookingType === 'bulk'
-                    ? (roomsToBook > 0
+                      : (nights > 0
+                          ? (discount > 0
+                              ? `${currency}${Math.max(1, Math.round(discountedTotal / nights)).toLocaleString('en-IN')}`
+                              : `${currency}${averagePrice.toLocaleString('en-IN')}`)
+                          : (previewDiscount.hasDiscount
+                              ? `${currency}${Math.max(1, Math.round(displayPrice * (1 - previewDiscount.percentage / 100))).toLocaleString('en-IN')}`
+                              : `${currency}${displayPrice.toLocaleString('en-IN')}`))
+                    }
+                  </span>
+                  {bookingType === 'single' && (
+                    nights > 0 ? (
+                      discount > 0 && (
+                        <>
+                          <span className="text-xs font-semibold text-stone-500 line-through">
+                            {currency}{Math.round(averagePrice).toLocaleString('en-IN')}
+                          </span>
+                          <span className="px-1.5 py-0.5 rounded text-[10px] font-extrabold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+                            {discountResult.percentage}% OFF
+                          </span>
+                        </>
+                      )
+                    ) : (
+                      previewDiscount.hasDiscount && (
+                        <>
+                          <span className="text-xs font-semibold text-stone-500 line-through">
+                            {currency}{displayPrice.toLocaleString('en-IN')}
+                          </span>
+                          <span className="px-1.5 py-0.5 rounded text-[10px] font-extrabold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+                            {previewDiscount.percentage}% OFF
+                          </span>
+                        </>
+                      )
+                    )
+                  )}
+                  <span className="text-stone-400 text-xs font-medium ml-1">
+                    {bookingType === 'bulk'
+                      ? (roomsToBook > 0
                         ? (nights > 0 ? '/ total' : `/ ${unitName.toLowerCase()} / night`)
                         : (nights > 0 ? '/ total' : `/ 0 ${unitsName.toLowerCase()}`)
                       )
-                    : (nights > 0 ? '/ night (average)' : '/ night')
-                  }
-                </span>
+                      : (nights > 0 ? '/ night (average)' : '/ night')
+                    }
+                  </span>
+                </div>
                 {displayWeekendPrice > 0 && !nights && (
                   <div className="text-[11px] text-sky-400 font-semibold mt-1 flex items-center gap-1.5 animate-pulse">
                     <Icon name="TagIcon" size={10} className="text-sky-400" />
@@ -1887,7 +1979,7 @@ const BookingCard = ({
                     {Object.entries(groupedRooms).map(([type, rooms]) => {
                       const availableInType = rooms.filter(r => r.is_available).length;
                       const selectedInType = selectedRoomCountsByType[type] || 0;
-                      
+
                       if (availableInType === 0 && selectedInType === 0) return null;
 
                       return (
@@ -1900,9 +1992,9 @@ const BookingCard = ({
                               {selectedInType} {selectedInType === 1 ? unitName.toLowerCase() : unitsName.toLowerCase()}
                             </div>
                             {isDateSelected && (availableInType - selectedInType) > 0 && (
-                                <div className={`text-[8px] font-black uppercase tracking-widest mt-0.5 ${(availableInType - selectedInType) <= 2 ? 'text-amber-400' : 'text-sky-400/30'}`}>
-                                    {(availableInType - selectedInType) === 1 ? '1 left' : `${availableInType - selectedInType} available`}
-                                </div>
+                              <div className={`text-[8px] font-black uppercase tracking-widest mt-0.5 ${(availableInType - selectedInType) <= 2 ? 'text-amber-400' : 'text-sky-400/30'}`}>
+                                {(availableInType - selectedInType) === 1 ? '1 left' : `${availableInType - selectedInType} available`}
+                              </div>
                             )}
                           </div>
                           <div className="flex items-center gap-1 shrink-0">
@@ -1925,15 +2017,15 @@ const BookingCard = ({
                       );
                     })}
                   </div>
-                  
+
                   {availableRooms > 1 && selectedRooms < availableRooms && (
                     <button
                       onClick={() => {
-                          const allAvailable: Record<string, number> = {};
-                          Object.entries(groupedRooms).forEach(([type, rooms]) => {
-                              allAvailable[type] = rooms.filter(r => r.is_available).length;
-                          });
-                          setSelectedRoomCountsByType(allAvailable);
+                        const allAvailable: Record<string, number> = {};
+                        Object.entries(groupedRooms).forEach(([type, rooms]) => {
+                          allAvailable[type] = rooms.filter(r => r.is_available).length;
+                        });
+                        setSelectedRoomCountsByType(allAvailable);
                       }}
                       className="w-full py-2 bg-sky-500/10 hover:bg-sky-500/20 text-sky-400 hover:text-sky-300 rounded-lg text-[11px] font-bold uppercase tracking-widest transition-all border border-sky-500/20"
                     >
@@ -2168,12 +2260,12 @@ const BookingCard = ({
                     </div>
                   )}
                   {discount > 0 && (
-                    <div className="flex justify-between text-emerald-400">
-                      <span className="flex items-center gap-1">
-                        <Icon name="TagIcon" size={16} />
-                        Bulk Discount Savings
+                    <div className="flex justify-between text-emerald-400 font-medium">
+                      <span className="flex items-center gap-1.5">
+                        <Icon name="TagIcon" size={16} className="shrink-0" />
+                        <span>{discountLabel}</span>
                       </span>
-                      <span>-{currency}{discount.toLocaleString()}</span>
+                      <span className="font-bold">-{currency}{discount.toLocaleString('en-IN')}</span>
                     </div>
                   )}
                   {serviceFee > 0 && (
@@ -2243,6 +2335,7 @@ const BookingCard = ({
           pricePerNight: averagePrice,
           totalPrice: total,
           discount: discount,
+          discountLabel: discountLabel || 'Discount Savings',
           propertyName: 'this property' // We might want to pass name as prop too
         }}
       />
