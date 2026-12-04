@@ -34,34 +34,37 @@ const StatsCard = ({ title, value, icon, onClick }: StatsCardProps) => {
       <div className="absolute -top-12 -right-12 w-32 h-32 bg-primary/10 rounded-full blur-[40px] group-hover:bg-primary/20 transition-colors duration-500" />
 
       {/* 2. CARD CONTENT */}
-      <div className="flex flex-col-reverse lg:flex-row lg:justify-between items-start gap-4 lg:gap-2 relative z-10 w-full">
-        <div className="flex-1 min-w-0">
-          <p className="text-[9px] font-black uppercase tracking-[0.2em] text-white/40 mb-1 leading-tight">{title}</p>
-          <motion.h3
-            initial={{ opacity: 0, x: -10 }}
-            animate={{ opacity: 1, x: 0 }}
-            className={`${
-              isLongValue
-                ? 'text-base sm:text-lg lg:text-base xl:text-lg'
-                : 'text-lg sm:text-xl lg:text-2xl'
-            } font-heading font-bold text-white tracking-tight whitespace-nowrap`}
-            title={typeof value === 'string' ? value : undefined}
-          >
-            {value}
-          </motion.h3>
-        </div>
+      <div className="relative z-10 w-full">
+        <div className="flex items-start justify-between gap-2 w-full">
+          <p className="text-[9px] font-black uppercase tracking-[0.2em] text-white/40 pt-1 leading-tight flex-1 min-w-0">
+            {title}
+          </p>
 
-        {/* 3. ICON CONTAINER WITH NEON BORDER */}
-        <div className="relative shrink-0">
-          <div className="absolute inset-0 bg-primary/20 rounded-2xl blur-md opacity-0 group-hover:opacity-100 transition-opacity" />
-          <div className="relative p-2 sm:p-3 bg-white/5 rounded-xl border border-white/10 group-hover:border-primary/50 transition-colors">
-            <Icon
-              name={icon}
-              size={18}
-              className="text-primary sm:w-5 sm:h-5"
-            />
+          {/* 3. ICON CONTAINER WITH NEON BORDER */}
+          <div className="relative shrink-0">
+            <div className="absolute inset-0 bg-primary/20 rounded-2xl blur-md opacity-0 group-hover:opacity-100 transition-opacity" />
+            <div className="relative p-2 sm:p-2.5 bg-white/5 rounded-xl border border-white/10 group-hover:border-primary/50 transition-colors">
+              <Icon
+                name={icon}
+                size={18}
+                className="text-primary sm:w-5 sm:h-5"
+              />
+            </div>
           </div>
         </div>
+
+        <motion.h3
+          initial={{ opacity: 0, x: -10 }}
+          animate={{ opacity: 1, x: 0 }}
+          className={`${
+            isLongValue
+              ? 'text-base sm:text-lg lg:text-base xl:text-lg'
+              : 'text-lg sm:text-xl lg:text-2xl'
+          } font-heading font-bold text-white tracking-tight mt-2 break-words`}
+          title={typeof value === 'string' ? value : undefined}
+        >
+          {value}
+        </motion.h3>
       </div>
 
       {/* 4. SUBTLE DECORATIVE ELEMENTS */}
