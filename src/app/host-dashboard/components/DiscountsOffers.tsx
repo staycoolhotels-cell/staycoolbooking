@@ -14,7 +14,8 @@ import {
   MapPin,
   ChevronDown,
   Save,
-  Building2
+  Building2,
+  BadgePercent
 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -115,10 +116,44 @@ export default function DiscountsOffers({ properties = [], onUpdate }: Discounts
 
   const [discounts, setDiscounts] = useState<PropertyDiscounts>(() => getInitialDiscounts(selectedProperty));
 
+  // Bulk booking discount state (stored on properties.bulk_booking_discount, max 10%, disabled for single-unit properties)
+  const checkIsSingleUnit = (prop: any): boolean => {
+    if (!prop) return false;
+    const tierLower = String(prop.tier || prop.type || '').toLowerCase().trim();
+    const rTypes: string[] = Array.isArray(prop.room_types) ? prop.room_types : [];
+    return (
+      ['home stay', 'villa'].includes(tierLower) ||
+      rTypes.includes('Entire Resort') ||
+      rTypes.includes('Entire Apartment')
+    );
+  };
+
+  const isSingleUnitProperty = checkIsSingleUnit(selectedProperty);
+
+  const getInitialBulkDiscount = (prop: any) => {
+    if (!prop || checkIsSingleUnit(prop)) {
+      return { enabled: false, percentage: 10 };
+    }
+    const raw = prop.bulk_booking_discount;
+    if (raw === 0 || raw === '0') {
+      return { enabled: false, percentage: 10 };
+    }
+    const num = raw !== undefined && raw !== null ? Number(raw) : 10;
+    return {
+      enabled: num > 0,
+      percentage: num > 0 ? Math.min(10, Math.max(1, num)) : 10,
+    };
+  };
+
+  const [bulkDiscount, setBulkDiscount] = useState<{ enabled: boolean; percentage: number }>(() =>
+    getInitialBulkDiscount(selectedProperty)
+  );
+
   // Update form state when selected property changes
   useEffect(() => {
     if (selectedProperty) {
       setDiscounts(getInitialDiscounts(selectedProperty));
+      setBulkDiscount(getInitialBulkDiscount(selectedProperty));
     }
   }, [selectedProperty?.id]);
 
@@ -207,6 +242,12 @@ export default function DiscountsOffers({ properties = [], onUpdate }: Discounts
         _discounts: discounts,
       };
 
+      const bulkDiscountValue = isSingleUnitProperty
+        ? 0
+        : bulkDiscount.enabled
+        ? Math.min(10, Math.max(1, Number(bulkDiscount.percentage) || 10))
+        : 0;
+
       const res = await fetch('/api/properties/update', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -214,6 +255,7 @@ export default function DiscountsOffers({ properties = [], onUpdate }: Discounts
           propertyId: selectedProperty.id,
           updatePayload: {
             room_type_amenities: updatedRoomTypeAmenities,
+            bulk_booking_discount: bulkDiscountValue,
           },
         }),
       });
@@ -725,6 +767,84 @@ export default function DiscountsOffers({ properties = [], onUpdate }: Discounts
                   />
                 </button>
               </div>
+            </div>
+
+            {/* Row 5: Bulk Booking Discount */}
+            <div className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-white/[0.02] transition-colors">
+              {/* Info */}
+              <div className="flex items-start gap-3.5 sm:max-w-[300px]">
+                <div className="w-10 h-10 rounded-xl bg-sky-500/15 border border-sky-500/20 text-sky-400 flex items-center justify-center shrink-0 mt-0.5">
+                  <BadgePercent className="w-5 h-5" />
+                </div>
+                <div>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h3 className="text-sm sm:text-base font-bold text-white">Bulk Booking Discount</h3>
+                    {!isSingleUnitProperty && bulkDiscount.enabled && (
+                      <span className="px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-500/30 text-[9px] font-black uppercase tracking-wider text-amber-400">
+                        Max 10%
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs text-zinc-400 mt-0.5">
+                    {isSingleUnitProperty
+                      ? 'Only applicable to multi-unit listings (Hotels, Resorts, Apartments, Dormitories).'
+                      : 'Offer a discount when guests book multiple units.'}
+                  </p>
+                </div>
+              </div>
+
+              {/* Controls */}
+              {isSingleUnitProperty ? (
+                <span className="text-[11px] font-semibold text-zinc-500 bg-zinc-900 border border-zinc-800 px-3 py-1.5 rounded-xl self-start sm:self-center">
+                  Single-unit property
+                </span>
+              ) : (
+                <div className="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-end mt-2 sm:mt-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <div className="flex items-center border border-zinc-700/80 rounded-xl overflow-hidden bg-zinc-900/90 px-2.5 py-1.5 focus-within:ring-2 focus-within:ring-sky-500 focus-within:border-sky-500">
+                      <input
+                        type="number"
+                        min="1"
+                        max="10"
+                        value={bulkDiscount.percentage}
+                        onChange={(e) =>
+                          setBulkDiscount((prev) => ({
+                            ...prev,
+                            percentage: Math.min(10, Math.max(1, parseInt(e.target.value) || 1)),
+                          }))
+                        }
+                        className="w-10 text-center font-bold text-white text-sm bg-transparent focus:outline-none"
+                      />
+                      <span className="text-zinc-400 text-xs font-semibold ml-1">%</span>
+                    </div>
+
+                    <span className="text-xs text-zinc-400 font-medium whitespace-nowrap">for multiple units</span>
+                  </div>
+
+                  {/* Toggle Switch */}
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setBulkDiscount((prev) => ({
+                        ...prev,
+                        enabled: !prev.enabled,
+                      }))
+                    }
+                    className={`w-12 h-6 rounded-full transition-all relative flex items-center p-0.5 shrink-0 ${
+                      bulkDiscount.enabled
+                        ? 'bg-blue-600 shadow-[0_0_12px_rgba(37,99,235,0.5)]'
+                        : 'bg-zinc-800 border border-zinc-700'
+                    }`}
+                    aria-label="Toggle Bulk Booking Discount"
+                  >
+                    <div
+                      className={`w-5 h-5 rounded-full bg-white shadow-md transform transition-transform ${
+                        bulkDiscount.enabled ? 'translate-x-6' : 'translate-x-0'
+                      }`}
+                    />
+                  </button>
+                </div>
+              )}
             </div>
           </div>
 

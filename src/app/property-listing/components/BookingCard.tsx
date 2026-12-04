@@ -898,8 +898,24 @@ const BookingCard = ({
   }, [discounts]);
 
   const activeDiscountsList = useMemo(() => {
-    return getActiveDiscounts(parsedDiscounts);
-  }, [parsedDiscounts]);
+    const list: Array<{ id: string; title: string; badgeText: string; conditionText: string }> = [
+      ...getActiveDiscounts(parsedDiscounts),
+    ];
+    if (
+      totalRooms > 1 &&
+      isBulkBookingAllowed &&
+      !hotelRoomTypes.includes('Entire Resort') &&
+      bulkBookingDiscount > 0
+    ) {
+      list.push({
+        id: 'bulk',
+        title: 'Bulk Booking Discount',
+        badgeText: `${bulkBookingDiscount}% OFF`,
+        conditionText: `Book multiple ${unitsName.toLowerCase()} together`,
+      });
+    }
+    return list;
+  }, [parsedDiscounts, totalRooms, isBulkBookingAllowed, hotelRoomTypes, bulkBookingDiscount, unitsName]);
 
   const previewDiscount = useMemo(() => {
     return getPreviewDiscount(parsedDiscounts, displayPrice);
@@ -943,11 +959,10 @@ const BookingCard = ({
             return (
               <div
                 key={offer.id}
-                className={`flex items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-xs border transition-colors ${
-                  isApplied
-                    ? 'bg-emerald-500/15 border-emerald-500/40'
-                    : 'bg-slate-900/60 border-slate-800/80'
-                }`}
+                className={`flex items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-xs border transition-colors ${isApplied
+                  ? 'bg-emerald-500/15 border-emerald-500/40'
+                  : 'bg-slate-900/60 border-slate-800/80'
+                  }`}
               >
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1.5">
