@@ -11,7 +11,7 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'; // Assuming 
 import ConfirmationModal from './ConfirmationModal';
 import { supabase } from '@/lib/supabaseClient'; // Ensure this matches your project structure
 import { toast } from 'sonner';
-import { calculateApplicableDiscount, getPreviewDiscount, extractDiscounts } from '@/lib/discounts';
+import { calculateApplicableDiscount, getPreviewDiscount, extractDiscounts, getActiveDiscounts } from '@/lib/discounts';
 
 interface UpsellAmenity {
   id: string;
@@ -304,10 +304,10 @@ const BookingCard = ({
     return isApartment
       ? ['Ground Floor', '1st Floor', '2nd Floor']
       : isDormitory
-      ? ['Dorm Bed', 'Single Bed', 'Double Bed', 'AC Bed']
-      : isTent
-      ? ['Standard Tent', 'Luxury Tent']
-      : ['Deluxe Room', 'Superior Room', 'Executive Suite'];
+        ? ['Dorm Bed', 'Single Bed', 'Double Bed', 'AC Bed']
+        : isTent
+          ? ['Standard Tent', 'Luxury Tent']
+          : ['Deluxe Room', 'Superior Room', 'Executive Suite'];
   }, [roomTypeCounts, roomTypePrices, groupedRooms, isApartment, isDormitory, isTent]);
 
   const [selectedHotelRoomType, setSelectedHotelRoomType] = useState<string>('');
@@ -897,6 +897,10 @@ const BookingCard = ({
     return extractDiscounts(discounts);
   }, [discounts]);
 
+  const activeDiscountsList = useMemo(() => {
+    return getActiveDiscounts(parsedDiscounts);
+  }, [parsedDiscounts]);
+
   const previewDiscount = useMemo(() => {
     return getPreviewDiscount(parsedDiscounts, displayPrice);
   }, [parsedDiscounts, displayPrice]);
@@ -916,6 +920,54 @@ const BookingCard = ({
 
   const discount = discountResult.amount;
   const discountLabel = discountResult.label || 'Discount Savings';
+
+  const renderActiveOffersSection = () => {
+    if (activeDiscountsList.length === 0) return null;
+    return (
+      <div className="mb-4 rounded-2xl bg-[#0c121e]/90 border border-emerald-500/20 p-3">
+        <div className="flex items-center justify-between mb-2">
+          <div className="flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider text-emerald-400">
+            <Icon name="TagIcon" size={12} className="text-emerald-400" />
+            <span>Active Offers ({activeDiscountsList.length})</span>
+          </div>
+          {activeDiscountsList.length > 1 && (
+            <span className="text-[9px] text-slate-400 font-medium">Best offer auto-applies</span>
+          )}
+        </div>
+        <div className="space-y-1.5">
+          {activeDiscountsList.map((offer) => {
+            const isApplied = nights > 0 && discountResult.hasDiscount && discountResult.type === offer.id;
+            return (
+              <div
+                key={offer.id}
+                className={`flex items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-xs border transition-colors ${
+                  isApplied
+                    ? 'bg-emerald-500/15 border-emerald-500/40'
+                    : 'bg-slate-900/60 border-slate-800/80'
+                }`}
+              >
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-1.5">
+                    <span className="font-bold text-white truncate text-[11px]">{offer.title}</span>
+                    <span className="shrink-0 px-1.5 py-0.5 rounded text-[9px] font-extrabold bg-emerald-500/20 text-emerald-400">
+                      {offer.badgeText}
+                    </span>
+                  </div>
+                  <p className="text-[10px] text-slate-400 truncate">{offer.conditionText}</p>
+                </div>
+                {isApplied && (
+                  <span className="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-extrabold bg-emerald-500 text-slate-950">
+                    <Icon name="CheckIcon" size={10} />
+                    APPLIED
+                  </span>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    );
+  };
 
   const discountedTotal = Math.max(0, baseTotal - discount);
 
@@ -1260,6 +1312,9 @@ const BookingCard = ({
                 <span>{bookingType === 'bulk' ? `Single ${unitName}` : 'Bulk Booking'}</span>
               </button>
             </div>
+
+            {/* Active Discounts & Offers */}
+            {renderActiveOffersSection()}
 
             {/* Date Pickers (Check-in & Check-out) */}
             <div className="flex gap-2.5 mb-4">
@@ -1642,8 +1697,8 @@ const BookingCard = ({
                 <span>
                   {nights > 0
                     ? (bookingType === 'bulk'
-                        ? (roomsToBook > 0 ? `Reserve ${roomsToBook} ${roomsToBook > 1 ? unitsName : unitName}` : `Select ${unitsName}`)
-                        : 'Reserve')
+                      ? (roomsToBook > 0 ? `Reserve ${roomsToBook} ${roomsToBook > 1 ? unitsName : unitName}` : `Select ${unitsName}`)
+                      : 'Reserve')
                     : 'Select Dates'
                   }
                 </span>
@@ -1813,6 +1868,9 @@ const BookingCard = ({
                 <span className="text-gray-400 font-medium">{reviewCount} reviews</span>
               </div>
             </div>
+
+            {/* Active Discounts & Offers */}
+            {renderActiveOffersSection()}
 
             {/* Booking Type Toggle */}
             {totalRooms > 1 && isBulkBookingAllowed && !hotelRoomTypes.includes('Entire Resort') && selectedHotelRoomType !== 'Entire Resort' && (

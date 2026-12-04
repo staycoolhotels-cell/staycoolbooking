@@ -41,6 +41,120 @@ export interface CalculatedDiscount {
   type: 'festival' | 'specialOffer' | 'longStay' | 'earlyBird' | 'bulk' | 'none';
 }
 
+export interface ActiveDiscountItem {
+  id: 'festival' | 'specialOffer' | 'longStay' | 'earlyBird';
+  title: string;
+  badgeText: string;
+  conditionText: string;
+}
+
+/**
+ * Parses a date or yyyy-MM-dd string into a local midnight Date object.
+ */
+function parseLocalDate(dateInput: Date | string): Date | null {
+  try {
+    if (dateInput instanceof Date) {
+      if (isNaN(dateInput.getTime())) return null;
+      const d = new Date(dateInput);
+      d.setHours(0, 0, 0, 0);
+      return d;
+    }
+    if (typeof dateInput === 'string') {
+      const isoMatch = /^(\d{4})-(\d{2})-(\d{2})/.exec(dateInput.trim());
+      if (isoMatch) {
+        return new Date(Number(isoMatch[1]), Number(isoMatch[2]) - 1, Number(isoMatch[3]));
+      }
+      const d = new Date(dateInput);
+      if (isNaN(d.getTime())) return null;
+      d.setHours(0, 0, 0, 0);
+      return d;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Checks whether a special offer's activeUntil date is still valid (inclusive of today).
+ */
+function isSpecialOfferValid(activeUntil?: string): boolean {
+  if (!activeUntil) return true;
+  const expiry = parseLocalDate(activeUntil);
+  if (!expiry) return true;
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  return expiry >= today;
+}
+
+/**
+ * Returns all currently active promotional discounts configured by the host.
+ */
+export function getActiveDiscounts(discounts: PropertyDiscounts | null): ActiveDiscountItem[] {
+  if (!discounts || typeof discounts !== 'object') return [];
+  const items: ActiveDiscountItem[] = [];
+
+  if (discounts.earlyBird?.enabled) {
+    const pct = Math.min(90, Math.max(0, Number(discounts.earlyBird.percentage) || 0));
+    const days = Number(discounts.earlyBird.daysInAdvance) || 30;
+    if (pct > 0) {
+      items.push({
+        id: 'earlyBird',
+        title: 'Early Bird Discount',
+        badgeText: `${pct}% OFF`,
+        conditionText: `Book ${days}+ days in advance`,
+      });
+    }
+  }
+
+  if (discounts.longStay?.enabled) {
+    const pct = Math.min(90, Math.max(0, Number(discounts.longStay.percentage) || 0));
+    const minNights = Number(discounts.longStay.minNights) || 7;
+    if (pct > 0) {
+      items.push({
+        id: 'longStay',
+        title: 'Long Stay Discount',
+        badgeText: `${pct}% OFF`,
+        conditionText: `Stay ${minNights}+ nights`,
+      });
+    }
+  }
+
+  if (discounts.specialOffer?.enabled && isSpecialOfferValid(discounts.specialOffer.activeUntil)) {
+    const val = Number(discounts.specialOffer.value) || 0;
+    if (val > 0) {
+      const badgeText =
+        discounts.specialOffer.type === 'fixed'
+          ? `₹${val.toLocaleString('en-IN')} OFF`
+          : `${Math.min(90, val)}% OFF`;
+      const expiryLabel = discounts.specialOffer.activeUntil
+        ? `Valid until ${discounts.specialOffer.activeUntil}`
+        : 'Limited-time offer on all bookings';
+      items.push({
+        id: 'specialOffer',
+        title: 'Special Offer',
+        badgeText,
+        conditionText: expiryLabel,
+      });
+    }
+  }
+
+  if (discounts.festival?.enabled) {
+    const pct = Math.min(90, Math.max(0, Number(discounts.festival.percentage) || 0));
+    const name = discounts.festival.festivalName || 'Festival';
+    if (pct > 0) {
+      items.push({
+        id: 'festival',
+        title: `${name} Discount`,
+        badgeText: `${pct}% OFF`,
+        conditionText: `Festival special (${name})`,
+      });
+    }
+  }
+
+  return items;
+}
+
 /**
  * Safely extracts discount configuration from a property or its amenities object.
  */
@@ -82,31 +196,19 @@ export function getPreviewDiscount(
   }
 
   // 2. Special offer
-  if (discounts.specialOffer?.enabled) {
-    let isValid = true;
-    if (discounts.specialOffer.activeUntil) {
-      const expiry = new Date(discounts.specialOffer.activeUntil);
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-      if (!isNaN(expiry.getTime()) && expiry < today) {
-        isValid = false;
+  if (discounts.specialOffer?.enabled && isSpecialOfferValid(discounts.specialOffer.activeUntil)) {
+    if (discounts.specialOffer.type === 'percentage') {
+      const pct = Math.min(90, Math.max(0, Number(discounts.specialOffer.value) || 0));
+      if (pct > bestPct) {
+        bestPct = pct;
+        bestLabel = `${pct}% Off Limited Offer`;
       }
-    }
-
-    if (isValid) {
-      if (discounts.specialOffer.type === 'percentage') {
-        const pct = Math.min(90, Math.max(0, Number(discounts.specialOffer.value) || 0));
-        if (pct > bestPct) {
-          bestPct = pct;
-          bestLabel = `${pct}% Off Limited Offer`;
-        }
-      } else {
-        const fixedVal = Number(discounts.specialOffer.value) || 0;
-        const equivPct = Math.min(90, Math.round((fixedVal / (basePrice || 1)) * 100));
-        if (equivPct > bestPct) {
-          bestPct = equivPct;
-          bestLabel = `₹${fixedVal.toLocaleString('en-IN')} Off Special Offer`;
-        }
+    } else {
+      const fixedVal = Number(discounts.specialOffer.value) || 0;
+      const equivPct = Math.min(90, Math.round((fixedVal / (basePrice || 1)) * 100));
+      if (equivPct > bestPct) {
+        bestPct = equivPct;
+        bestLabel = `₹${fixedVal.toLocaleString('en-IN')} Off Special Offer`;
       }
     }
   }
@@ -172,43 +274,31 @@ export function calculateApplicableDiscount({
   }
 
   // B. Check Special Offer
-  if (discounts?.specialOffer?.enabled) {
-    let isValid = true;
-    if (discounts.specialOffer.activeUntil) {
-      const expiry = new Date(discounts.specialOffer.activeUntil);
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-      if (!isNaN(expiry.getTime()) && expiry < today) {
-        isValid = false;
+  if (discounts?.specialOffer?.enabled && isSpecialOfferValid(discounts.specialOffer.activeUntil)) {
+    if (discounts.specialOffer.type === 'percentage') {
+      const pct = Math.min(90, Math.max(0, Number(discounts.specialOffer.value) || 0));
+      if (pct > 0) {
+        const amount = Math.round(baseTotal * (pct / 100));
+        candidates.push({
+          amount,
+          percentage: pct,
+          label: `${pct}% Off Special Offer`,
+          hasDiscount: true,
+          type: 'specialOffer',
+        });
       }
-    }
-
-    if (isValid) {
-      if (discounts.specialOffer.type === 'percentage') {
-        const pct = Math.min(90, Math.max(0, Number(discounts.specialOffer.value) || 0));
-        if (pct > 0) {
-          const amount = Math.round(baseTotal * (pct / 100));
-          candidates.push({
-            amount,
-            percentage: pct,
-            label: `${pct}% Off Special Offer`,
-            hasDiscount: true,
-            type: 'specialOffer',
-          });
-        }
-      } else {
-        const fixedVal = Number(discounts.specialOffer.value) || 0;
-        if (fixedVal > 0) {
-          const amount = Math.min(fixedVal, Math.round(baseTotal * 0.9));
-          const percentage = Math.min(90, Math.round((amount / baseTotal) * 100));
-          candidates.push({
-            amount,
-            percentage,
-            label: `₹${fixedVal.toLocaleString('en-IN')} Off Special Offer`,
-            hasDiscount: true,
-            type: 'specialOffer',
-          });
-        }
+    } else {
+      const fixedVal = Number(discounts.specialOffer.value) || 0;
+      if (fixedVal > 0) {
+        const amount = Math.min(fixedVal, Math.round(baseTotal * 0.9));
+        const percentage = Math.min(90, Math.round((amount / baseTotal) * 100));
+        candidates.push({
+          amount,
+          percentage,
+          label: `₹${fixedVal.toLocaleString('en-IN')} Off Special Offer`,
+          hasDiscount: true,
+          type: 'specialOffer',
+        });
       }
     }
   }
@@ -233,32 +323,26 @@ export function calculateApplicableDiscount({
 
   // D. Check Early Bird Discount
   if (discounts?.earlyBird?.enabled && checkInDate) {
-    try {
-      const checkInObj = typeof checkInDate === 'string' ? new Date(checkInDate) : checkInDate;
-      if (!isNaN(checkInObj.getTime())) {
-        const today = new Date();
-        today.setHours(0, 0, 0, 0);
-        const checkInZero = new Date(checkInObj);
-        checkInZero.setHours(0, 0, 0, 0);
-        const diffDays = Math.ceil((checkInZero.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
-        const reqDays = Number(discounts.earlyBird.daysInAdvance) || 30;
+    const checkInZero = parseLocalDate(checkInDate);
+    if (checkInZero) {
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const diffDays = Math.ceil((checkInZero.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+      const reqDays = Number(discounts.earlyBird.daysInAdvance) || 30;
 
-        if (diffDays >= reqDays) {
-          const pct = Math.min(90, Math.max(0, Number(discounts.earlyBird.percentage) || 0));
-          if (pct > 0) {
-            const amount = Math.round(baseTotal * (pct / 100));
-            candidates.push({
-              amount,
-              percentage: pct,
-              label: `${pct}% Off Early Bird Advance Booking (${reqDays}+ Days)`,
-              hasDiscount: true,
-              type: 'earlyBird',
-            });
-          }
+      if (diffDays >= reqDays) {
+        const pct = Math.min(90, Math.max(0, Number(discounts.earlyBird.percentage) || 0));
+        if (pct > 0) {
+          const amount = Math.round(baseTotal * (pct / 100));
+          candidates.push({
+            amount,
+            percentage: pct,
+            label: `${pct}% Off Early Bird Advance Booking (${reqDays}+ Days)`,
+            hasDiscount: true,
+            type: 'earlyBird',
+          });
         }
       }
-    } catch {
-      // Ignore date parse errors
     }
   }
 
