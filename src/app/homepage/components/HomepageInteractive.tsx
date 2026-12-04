@@ -27,7 +27,6 @@ import HowItWorksSection from './HowItWorksSection';
 import Footer from './Footer';
 import Icon from '@/components/ui/AppIcon';
 import useIntersectionObserver from './useIntersectionObserver';
-import CursorSpotlight from '@/components/ui/CursorSpotlight';
 import { supabase } from '@/lib/supabaseClient';
 
 import { motion } from 'framer-motion';
@@ -565,8 +564,6 @@ const HomepageInteractive: React.FC<HomepageInteractiveProps> = ({ initialProper
 
   return (
     <div className="min-h-screen bg-[#080808] flex flex-col items-center overflow-x-hidden">
-      <CursorSpotlight />
-
       {/* 📍 Location Permission Modal - Centered Overlay */}
       {showLocationBanner && locationStatus === 'idle' && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
