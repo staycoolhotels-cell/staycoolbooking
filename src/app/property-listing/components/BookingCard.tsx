@@ -936,7 +936,10 @@ const BookingCard = ({
         </div>
         <div className="space-y-1.5">
           {activeDiscountsList.map((offer) => {
-            const isApplied = nights > 0 && discountResult.hasDiscount && discountResult.type === offer.id;
+            const appliedOfferId = nights > 0
+              ? (discountResult.hasDiscount ? discountResult.type : null)
+              : (previewDiscount.hasDiscount ? previewDiscount.type : null);
+            const isApplied = appliedOfferId === offer.id;
             return (
               <div
                 key={offer.id}
@@ -1238,12 +1241,12 @@ const BookingCard = ({
                         : `${currency}0`
                       )
                       : (nights > 0
-                          ? (discount > 0
-                              ? `${currency}${Math.max(1, Math.round(discountedTotal / nights)).toLocaleString('en-IN')}`
-                              : `${currency}${averagePrice.toLocaleString('en-IN')}`)
-                          : (previewDiscount.hasDiscount
-                              ? `${currency}${Math.max(1, Math.round(displayPrice * (1 - previewDiscount.percentage / 100))).toLocaleString('en-IN')}`
-                              : `${currency}${displayPrice.toLocaleString('en-IN')}`))
+                        ? (discount > 0
+                          ? `${currency}${Math.max(1, Math.round(discountedTotal / nights)).toLocaleString('en-IN')}`
+                          : `${currency}${averagePrice.toLocaleString('en-IN')}`)
+                        : (previewDiscount.hasDiscount
+                          ? `${currency}${Math.max(1, Math.round(displayPrice * (1 - previewDiscount.percentage / 100))).toLocaleString('en-IN')}`
+                          : `${currency}${displayPrice.toLocaleString('en-IN')}`))
                     }
                   </span>
                   {bookingType === 'single' && (
@@ -1811,12 +1814,12 @@ const BookingCard = ({
                         : `${currency}0`
                       )
                       : (nights > 0
-                          ? (discount > 0
-                              ? `${currency}${Math.max(1, Math.round(discountedTotal / nights)).toLocaleString('en-IN')}`
-                              : `${currency}${averagePrice.toLocaleString('en-IN')}`)
-                          : (previewDiscount.hasDiscount
-                              ? `${currency}${Math.max(1, Math.round(displayPrice * (1 - previewDiscount.percentage / 100))).toLocaleString('en-IN')}`
-                              : `${currency}${displayPrice.toLocaleString('en-IN')}`))
+                        ? (discount > 0
+                          ? `${currency}${Math.max(1, Math.round(discountedTotal / nights)).toLocaleString('en-IN')}`
+                          : `${currency}${averagePrice.toLocaleString('en-IN')}`)
+                        : (previewDiscount.hasDiscount
+                          ? `${currency}${Math.max(1, Math.round(displayPrice * (1 - previewDiscount.percentage / 100))).toLocaleString('en-IN')}`
+                          : `${currency}${displayPrice.toLocaleString('en-IN')}`))
                     }
                   </span>
                   {bookingType === 'single' && (

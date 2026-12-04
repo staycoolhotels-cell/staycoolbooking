@@ -178,13 +178,14 @@ export function extractDiscounts(data: any): PropertyDiscounts | null {
 export function getPreviewDiscount(
   discounts: PropertyDiscounts | null,
   basePrice: number = 1000
-): { percentage: number; label: string; hasDiscount: boolean } {
+): { percentage: number; label: string; hasDiscount: boolean; type: 'festival' | 'specialOffer' | 'longStay' | 'earlyBird' | 'none' } {
   if (!discounts || typeof discounts !== 'object') {
-    return { percentage: 0, label: '', hasDiscount: false };
+    return { percentage: 0, label: '', hasDiscount: false, type: 'none' };
   }
 
   let bestPct = 0;
   let bestLabel = '';
+  let bestType: 'festival' | 'specialOffer' | 'longStay' | 'earlyBird' | 'none' = 'none';
 
   // 1. Festival discount
   if (discounts.festival?.enabled) {
@@ -192,6 +193,7 @@ export function getPreviewDiscount(
     if (pct > bestPct) {
       bestPct = pct;
       bestLabel = `${pct}% Off during ${discounts.festival.festivalName || 'Festival'}`;
+      bestType = 'festival';
     }
   }
 
@@ -202,6 +204,7 @@ export function getPreviewDiscount(
       if (pct > bestPct) {
         bestPct = pct;
         bestLabel = `${pct}% Off Limited Offer`;
+        bestType = 'specialOffer';
       }
     } else {
       const fixedVal = Number(discounts.specialOffer.value) || 0;
@@ -209,6 +212,7 @@ export function getPreviewDiscount(
       if (equivPct > bestPct) {
         bestPct = equivPct;
         bestLabel = `₹${fixedVal.toLocaleString('en-IN')} Off Special Offer`;
+        bestType = 'specialOffer';
       }
     }
   }
@@ -219,6 +223,7 @@ export function getPreviewDiscount(
     if (pct > bestPct) {
       bestPct = pct;
       bestLabel = `${pct}% Off for ${discounts.longStay.minNights || 7}+ Nights`;
+      bestType = 'longStay';
     }
   }
 
@@ -228,6 +233,7 @@ export function getPreviewDiscount(
     if (pct > bestPct) {
       bestPct = pct;
       bestLabel = `${pct}% Off Advance Booking`;
+      bestType = 'earlyBird';
     }
   }
 
@@ -235,6 +241,7 @@ export function getPreviewDiscount(
     percentage: bestPct,
     label: bestLabel,
     hasDiscount: bestPct > 0,
+    type: bestType,
   };
 }
 
