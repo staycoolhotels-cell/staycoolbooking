@@ -243,7 +243,7 @@ const PropertyCard = ({
             </div>
             {property.discountPercent !== undefined && property.discountPercent > 0 ? (
               <div className="flex items-center gap-1 mt-0.5">
-                <span className="inline-flex items-center gap-1 bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 px-1.5 py-0.5 rounded text-[8px] sm:text-[9px] font-semibold max-w-[140px] sm:max-w-none">
+                <span className="inline-flex items-center gap-1 bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 px-1.5 py-0.5 rounded text-[8px] sm:text-[9px] font-semibold max-w-full">
                   <Icon name="CheckIcon" size={9} className="text-emerald-400 shrink-0" />
                   <span className="truncate">{property.discountLabel || `${property.discountPercent}% Off on all bookings`}</span>
                 </span>
@@ -252,14 +252,6 @@ const PropertyCard = ({
               <p className="text-[7px] sm:text-[8px] text-zinc-500 font-medium line-clamp-1">Excl. taxes</p>
             )}
           </div>
-
-          <motion.div
-            whileHover={{ x: 5 }}
-            className="flex items-center gap-1 sm:gap-2 group-hover:text-sky-400 text-zinc-400 transition-colors"
-          >
-            <span className="text-[9px] sm:text-[11px] font-bold uppercase tracking-widest">Explore</span>
-            <Icon name="ArrowRightIcon" size={12} />
-          </motion.div>
         </div>
       </div>
     </motion.div>
