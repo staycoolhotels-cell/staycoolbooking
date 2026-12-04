@@ -647,29 +647,59 @@ export default function DiscountsOffers({ properties = [], onUpdate }: Discounts
 
                   <span className="text-xs text-zinc-400 font-medium whitespace-nowrap">for bookings during</span>
 
-                  {/* Festival dropdown */}
-                  <div className="relative">
-                    <select
-                      value={discounts.festival.festivalName}
-                      onChange={(e) =>
-                        setDiscounts((prev) => ({
-                          ...prev,
-                          festival: { ...prev.festival, festivalName: e.target.value },
-                        }))
-                      }
-                      className="appearance-none bg-zinc-900 border border-zinc-700/80 rounded-xl px-3 py-1.5 pr-7 text-xs font-bold text-zinc-200 hover:border-zinc-500 focus:outline-none focus:ring-2 focus:ring-purple-500 cursor-pointer"
-                    >
-                      <option value="Diwali" className="bg-zinc-900 text-white">Diwali</option>
-                      <option value="Sankranti" className="bg-zinc-900 text-white">Sankranti / Pongal</option>
-                      <option value="New Year" className="bg-zinc-900 text-white">New Year</option>
-                      <option value="Christmas" className="bg-zinc-900 text-white">Christmas</option>
-                      <option value="Dussehra" className="bg-zinc-900 text-white">Dussehra</option>
-                      <option value="Eid" className="bg-zinc-900 text-white">Eid</option>
-                      <option value="Holi" className="bg-zinc-900 text-white">Holi</option>
-                      <option value="Summer Holidays" className="bg-zinc-900 text-white">Summer Special</option>
-                    </select>
-                    <ChevronDown className="w-3.5 h-3.5 text-zinc-400 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
-                  </div>
+                  {/* Festival dropdown + Custom input */}
+                  {(() => {
+                    const presetFestivals = ['Diwali', 'Sankranti', 'New Year', 'Christmas', 'Dussehra', 'Eid', 'Holi', 'Summer Holidays'];
+                    const isCustomFestival = !presetFestivals.includes(discounts.festival.festivalName);
+                    return (
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <div className="relative">
+                          <select
+                            value={isCustomFestival ? '__custom__' : discounts.festival.festivalName}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              setDiscounts((prev) => ({
+                                ...prev,
+                                festival: {
+                                  ...prev.festival,
+                                  festivalName: val === '__custom__' ? (isCustomFestival ? prev.festival.festivalName : '') : val,
+                                },
+                              }));
+                            }}
+                            className="appearance-none bg-zinc-900 border border-zinc-700/80 rounded-xl px-3 py-1.5 pr-7 text-xs font-bold text-zinc-200 hover:border-zinc-500 focus:outline-none focus:ring-2 focus:ring-purple-500 cursor-pointer"
+                          >
+                            <option value="Diwali" className="bg-zinc-900 text-white">Diwali</option>
+                            <option value="Sankranti" className="bg-zinc-900 text-white">Sankranti / Pongal</option>
+                            <option value="New Year" className="bg-zinc-900 text-white">New Year</option>
+                            <option value="Christmas" className="bg-zinc-900 text-white">Christmas</option>
+                            <option value="Dussehra" className="bg-zinc-900 text-white">Dussehra</option>
+                            <option value="Eid" className="bg-zinc-900 text-white">Eid</option>
+                            <option value="Holi" className="bg-zinc-900 text-white">Holi</option>
+                            <option value="Summer Holidays" className="bg-zinc-900 text-white">Summer Special</option>
+                            <option value="__custom__" className="bg-zinc-900 text-purple-300 font-bold">+ Custom Name...</option>
+                          </select>
+                          <ChevronDown className="w-3.5 h-3.5 text-zinc-400 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        </div>
+
+                        {isCustomFestival && (
+                          <input
+                            type="text"
+                            value={discounts.festival.festivalName}
+                            onChange={(e) =>
+                              setDiscounts((prev) => ({
+                                ...prev,
+                                festival: { ...prev.festival, festivalName: e.target.value },
+                              }))
+                            }
+                            placeholder="Enter occasion name..."
+                            maxLength={40}
+                            autoFocus
+                            className="w-36 sm:w-44 bg-zinc-900 border border-purple-500/60 rounded-xl px-3 py-1.5 text-xs font-bold text-white placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-purple-500"
+                          />
+                        )}
+                      </div>
+                    );
+                  })()}
                 </div>
 
                 {/* Toggle Switch */}
