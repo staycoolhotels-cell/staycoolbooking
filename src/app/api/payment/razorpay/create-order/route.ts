@@ -191,11 +191,30 @@ export async function POST(req: Request) {
         // Attach transfers with on_hold: 1 so Razorpay Route places the host payout
         // in escrow on hold. This guarantees Razorpay will NEVER auto-settle the host's
         // money into the Admin's bank account before check-in.
+        let splitEnabled = false;
         if (transfers.length > 0) {
             orderOptions.transfers = transfers;
+            splitEnabled = true;
         }
 
-        const order = await razorpay.orders.create(orderOptions);
+        let order;
+        try {
+            order = await razorpay.orders.create(orderOptions);
+        } catch (orderErr: any) {
+            // If Razorpay Route transfers are not permitted on this account or fail validation,
+            // fall back to a standard Razorpay order so the guest booking is not blocked.
+            if (orderOptions.transfers) {
+                console.warn(
+                    '[CreateOrder] Razorpay order with Route transfers failed, retrying without transfers:',
+                    orderErr?.error?.description || orderErr?.message || orderErr
+                );
+                delete orderOptions.transfers;
+                splitEnabled = false;
+                order = await razorpay.orders.create(orderOptions);
+            } else {
+                throw orderErr;
+            }
+        }
 
         // ─────────────────────────────────────────────
         // 5. Persist order ID on booking (using serviceClient)
@@ -242,12 +261,13 @@ export async function POST(req: Request) {
                 hostAmount: hostAmount,
                 commissionType,
                 commissionValue,
-                splitEnabled: !!hostRazorpayAccountId,
+                splitEnabled,
             },
         });
 
     } catch (error: any) {
         console.error('Razorpay order creation failed:', error);
-        return NextResponse.json({ error: 'An unexpected error occurred.' }, { status: 500 });
+        const errorMsg = error?.error?.description || error?.message || 'An unexpected error occurred.';
+        return NextResponse.json({ error: errorMsg }, { status: 500 });
     }
 }
