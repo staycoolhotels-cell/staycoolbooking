@@ -195,7 +195,9 @@ export default async function AdminPanelPage() {
         }).join(', ') 
       : null;
     const nights = Math.max(1, Math.round((new Date(b.check_out).getTime() - new Date(b.check_in).getTime()) / (1000 * 60 * 60 * 24)));
-    const discountPct = (b.bulk_booking_discount || b.property?.bulk_booking_discount || 0) / 100;
+    const isBulkBooking = b.booking_type === 'bulk';
+    const appliedDiscountPct = Number(b.bulk_booking_discount || (isBulkBooking ? b.property?.bulk_booking_discount : 0) || 0);
+    const discountPct = appliedDiscountPct / 100;
 
     let baseAccommodationFromRoomType = 0;
     if (roomType) {
@@ -232,7 +234,10 @@ export default async function AdminPanelPage() {
       accommodation: baseAccommodation,
       service_fee: calculatedServiceFee,
       taxes: 0,
-      discount: b.booking_type === 'bulk' ? discountSavings : 0,
+      discount: discountSavings,
+      discountLabel: appliedDiscountPct > 0
+        ? (isBulkBooking ? `Bulk Discount (${appliedDiscountPct}% Off)` : `Promotional Discount (${appliedDiscountPct}% Off)`)
+        : 'Discount Savings',
       upgrades: amenitiesTotal,
       cancellation_fee: freeCancellationFee,
       cancellation_policy: b.cancellation_policy || b.property?.cancellation_policy || 'Standard'

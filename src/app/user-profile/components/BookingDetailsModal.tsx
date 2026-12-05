@@ -23,7 +23,8 @@ const BookingDetailsModal = ({ booking, transactions = [], onClose, onStatusChan
 
     const nights = differenceInDays(new Date(booking.check_out), new Date(booking.check_in)) || 1;
     const isBulkBooking = booking.booking_type === 'bulk';
-    const discountPct = isBulkBooking ? ((booking.bulk_booking_discount || (booking as any).properties?.bulk_booking_discount || 0) / 100) : 0;
+    const appliedDiscountPct = Number(booking.bulk_booking_discount || (isBulkBooking ? (booking as any).properties?.bulk_booking_discount : 0) || 0);
+    const discountPct = appliedDiscountPct / 100;
     const totalPriceNum = Number(booking.total_price || 0);
 
     // Amenities & Cancellation Fee
@@ -398,7 +399,10 @@ const BookingDetailsModal = ({ booking, transactions = [], onClose, onStatusChan
                                                 accommodation: (discountSavings > 0 ? baseAccommodation : (totalPriceNum - amenitiesTotal - freeCancellationFee)) || totalPriceNum,
                                                 service_fee: 0,
                                                 taxes: 0,
-                                                discount: booking.booking_type === 'bulk' ? discountSavings : 0,
+                                                discount: discountSavings,
+                                                discountLabel: appliedDiscountPct > 0
+                                                    ? (isBulkBooking ? `Bulk Discount (${appliedDiscountPct}% Off)` : `Promotional Discount (${appliedDiscountPct}% Off)`)
+                                                    : 'Discount Savings',
                                                 upgrades: amenitiesTotal,
                                                 cancellation_fee: freeCancellationFee
                                             };
@@ -540,9 +544,9 @@ const BookingDetailsModal = ({ booking, transactions = [], onClose, onStatusChan
                                         <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider ${booking.booking_type === 'bulk' ? 'bg-amber-500/10 text-amber-400 border border-amber-500/20' : 'bg-zinc-500/10 text-zinc-400 border border-zinc-500/20'}`}>
                                             {booking.booking_type === 'bulk' ? 'Bulk Booking' : 'Normal Booking'}
                                         </span>
-                                        {booking.booking_type === 'bulk' && (booking.bulk_booking_discount || booking.properties?.bulk_booking_discount) && (
+                                        {appliedDiscountPct > 0 && (
                                             <span className="text-emerald-400 text-xs font-bold">
-                                                ({booking.bulk_booking_discount || booking.properties?.bulk_booking_discount}% Off)
+                                                ({appliedDiscountPct}% Off)
                                             </span>
                                         )}
                                     </div>

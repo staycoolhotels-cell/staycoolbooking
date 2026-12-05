@@ -174,12 +174,24 @@ const AdminFinancialTreasury = ({ transactions = [] }: AdminFinancialTreasuryPro
               retainedPenalty,
               retainedServiceFee,
               netRefundablePool,
-              breakdown: {
-                accommodation: amount,
-                service_fee: 0,
-                taxes: 0,
-                cancellation_fee: Number(b.free_cancellation_fee || 0)
-              }
+              breakdown: (() => {
+                const isBulk = b.booking_type === 'bulk';
+                const discPct = Number(b.bulk_booking_discount || (isBulk ? b.property?.bulk_booking_discount : 0) || 0);
+                const freeCancFee = Number(b.free_cancellation_fee || 0);
+                const netAccom = Math.max(0, amount - freeCancFee);
+                const baseAccom = discPct > 0 && discPct < 100 ? Math.round(netAccom / (1 - discPct / 100)) : netAccom;
+                const discAmt = Math.max(0, baseAccom - netAccom);
+                return {
+                  accommodation: baseAccom || amount,
+                  service_fee: 0,
+                  taxes: 0,
+                  discount: discAmt,
+                  discountLabel: discPct > 0
+                    ? (isBulk ? `Bulk Discount (${discPct}% Off)` : `Promotional Discount (${discPct}% Off)`)
+                    : 'Discount Savings',
+                  cancellation_fee: freeCancFee,
+                };
+              })()
             };
           });
           setLocalTransactions(mapped);

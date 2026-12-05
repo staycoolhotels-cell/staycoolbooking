@@ -120,7 +120,8 @@ const BookingCard = ({ booking, onAction }: BookingCardProps) => {
     const nights = Math.max(1, Math.round((new Date(booking.check_out).getTime() - new Date(booking.check_in).getTime()) / (1000 * 60 * 60 * 24)));
     const totalAmount = Number(booking.total_price || 0);
     const isBulkBooking = booking.booking_type === 'bulk';
-    const discountPct = isBulkBooking ? ((booking.bulk_booking_discount || (booking as any).properties?.bulk_booking_discount || 0) / 100) : 0;
+    const appliedDiscountPct = Number(booking.bulk_booking_discount || (isBulkBooking ? (booking as any).properties?.bulk_booking_discount : 0) || 0);
+    const discountPct = appliedDiscountPct / 100;
     const amenitiesTotal = (booking as any).amenities && Array.isArray((booking as any).amenities) && (booking as any).amenities.length > 0
       ? (booking as any).amenities.reduce((sum: number, amenity: any) => sum + ((Number(amenity.price) || 0) * (Number(amenity.count) || 1)), 0)
       : 0;
@@ -349,11 +350,15 @@ const BookingCard = ({ booking, onAction }: BookingCardProps) => {
       const serviceFee = Math.round(baseAccommodation * 0.1);
       const discountSavings = Math.round(baseAccommodation * (hostPricing?.discountPct || 0));
 
+      const appliedDiscountPct = Math.round((hostPricing?.discountPct || 0) * 100);
       const computedBreakdown = {
         accommodation: baseAccommodation || 0,
         service_fee: serviceFee || 0,
         taxes: 0,
-        discount: isBulkBooking ? discountSavings : 0,
+        discount: discountSavings,
+        discountLabel: appliedDiscountPct > 0
+          ? (isBulkBooking ? `Bulk Discount (${appliedDiscountPct}% Off)` : `Promotional Discount (${appliedDiscountPct}% Off)`)
+          : 'Discount Savings',
         upgrades: hostPricing?.amenitiesTotal || 0,
         cancellation_fee: hostPricing?.freeCancellationFee || 0
       };

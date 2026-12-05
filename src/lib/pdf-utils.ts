@@ -154,6 +154,7 @@ export const generateInvoicePDF = async (t: Transaction) => {
     service_fee: 0,
     taxes: safeNum(rawBreakdown.taxes, 0),
     discount: safeNum(rawBreakdown.discount, 0),
+    discountLabel: typeof rawBreakdown.discountLabel === 'string' && rawBreakdown.discountLabel ? rawBreakdown.discountLabel : 'Discount Savings',
     upgrades: safeNum(rawBreakdown.upgrades, 0),
     cancellation_fee: safeNum(rawBreakdown.cancellation_fee, 0)
   };
@@ -466,7 +467,7 @@ export const generateInvoicePDF = async (t: Transaction) => {
     }
 
     if (breakdown.discount && breakdown.discount > 0) {
-      tableBody.push(['Bulk Booking Discount', `-Rs.${breakdown.discount.toLocaleString('en-IN')}`, '-', `-Rs.${breakdown.discount.toLocaleString('en-IN')}`]);
+      tableBody.push([breakdown.discountLabel, `-Rs.${breakdown.discount.toLocaleString('en-IN')}`, '-', `-Rs.${breakdown.discount.toLocaleString('en-IN')}`]);
     }
 
     tableBody.push([
@@ -492,7 +493,7 @@ export const generateInvoicePDF = async (t: Transaction) => {
     }
 
     if (breakdown.discount && breakdown.discount > 0) {
-      tableBody.push(['Bulk Discount Savings', `-Rs.${breakdown.discount.toLocaleString('en-IN')}`, '-', `-Rs.${breakdown.discount.toLocaleString('en-IN')}`]);
+      tableBody.push([breakdown.discountLabel, `-Rs.${breakdown.discount.toLocaleString('en-IN')}`, '-', `-Rs.${breakdown.discount.toLocaleString('en-IN')}`]);
     }
 
     if (breakdown.upgrades && breakdown.upgrades > 0) {
@@ -971,7 +972,7 @@ export const generateInvoicePDF = async (t: Transaction) => {
     if (breakdown.discount && breakdown.discount > 0) {
       doc.setFont('helvetica', 'normal');
       doc.setTextColor(16, 185, 129);
-      doc.text('Bulk Discount Savings:', 130, startFooterY + 11);
+      doc.text(`${breakdown.discountLabel}:`, 130, startFooterY + 11);
       doc.setFont('helvetica', 'bold');
       doc.text(`-Rs. ${breakdown.discount.toLocaleString('en-IN')}`, 194, startFooterY + 11, { align: 'right' });
     }

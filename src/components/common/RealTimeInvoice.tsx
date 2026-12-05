@@ -35,6 +35,7 @@ const RealTimeInvoice = ({ transaction, onClose }: RealTimeInvoiceProps) => {
     service_fee: isGuestInvoice ? 0 : (rawBreakdown.service_fee || 0),
     taxes: rawBreakdown.taxes || 0,
     discount: rawBreakdown.discount || 0,
+    discountLabel: typeof rawBreakdown.discountLabel === 'string' && rawBreakdown.discountLabel ? rawBreakdown.discountLabel : 'Discount Savings',
     upgrades: rawBreakdown.upgrades || 0,
     cancellation_fee: rawBreakdown.cancellation_fee || 0
   };
@@ -328,7 +329,7 @@ const RealTimeInvoice = ({ transaction, onClose }: RealTimeInvoiceProps) => {
                   rows.push({ name: 'Platform Service Fee', price: breakdown.service_fee, isDiscount: false });
                 }
                 if (breakdown.discount && breakdown.discount > 0) {
-                  rows.push({ name: 'Bulk Discount Savings', price: breakdown.discount, isDiscount: true });
+                  rows.push({ name: breakdown.discountLabel, price: breakdown.discount, isDiscount: true });
                 }
                 if (breakdown.upgrades && breakdown.upgrades > 0) {
                   rows.push({ name: 'Exclusive Upgrades', price: breakdown.upgrades, isDiscount: false });

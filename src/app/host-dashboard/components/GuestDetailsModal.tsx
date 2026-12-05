@@ -23,7 +23,8 @@ const computePricing = (booking?: Booking) => {
   const nights = Math.max(1, Math.round((new Date(booking.check_out).getTime() - new Date(booking.check_in).getTime()) / (1000 * 60 * 60 * 24)));
   const totalAmount = Number(booking.total_price || 0);
   const isBulkBooking = booking.booking_type === 'bulk';
-  const discountPct = isBulkBooking ? ((booking.bulk_booking_discount || (booking as any).properties?.bulk_booking_discount || 0) / 100) : 0;
+  const appliedDiscountPct = Number(booking.bulk_booking_discount || (isBulkBooking ? (booking as any).properties?.bulk_booking_discount : 0) || 0);
+  const discountPct = appliedDiscountPct / 100;
   const amenitiesTotal = (booking as any).amenities?.reduce((sum: number, a: any) => sum + (a.price * a.count), 0) || 0;
   const freeCancellationFee = booking.free_cancellation_fee || 0;
 
