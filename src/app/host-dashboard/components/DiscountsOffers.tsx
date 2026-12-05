@@ -294,9 +294,13 @@ export default function DiscountsOffers({ properties = [], onUpdate }: Discounts
     setIsSaving(true);
     try {
       const existingAmenities = selectedProperty.room_type_amenities || {};
+      const existingDiscounts = existingAmenities._discounts || {};
       const updatedRoomTypeAmenities = {
         ...existingAmenities,
-        _discounts: discounts,
+        _discounts: {
+          ...existingDiscounts,
+          ...discounts,
+        },
       };
 
       const bulkDiscountValue = isSingleUnitProperty

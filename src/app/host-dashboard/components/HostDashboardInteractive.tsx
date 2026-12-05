@@ -1034,6 +1034,14 @@ const HostDashboardInteractive = ({
           room_type_amenities: {
             ...finalRoomTypeAmenities,
             _specs: finalRoomTypeSpecs,
+            _discounts: {
+              ...((propertyToEdit?.room_type_amenities as any)?._discounts || {}),
+              newListingPromotion: {
+                enabled: Boolean(formData.newListingPromotion),
+                percentage: 20,
+                maxBookings: 3,
+              },
+            },
           },
           room_type_counts: finalRoomTypeCounts,
           room_type_prices: finalRoomTypePrices,
@@ -1122,6 +1130,13 @@ const HostDashboardInteractive = ({
             room_type_amenities: {
               ...finalRoomTypeAmenities,
               _specs: finalRoomTypeSpecs,
+              _discounts: {
+                newListingPromotion: {
+                  enabled: Boolean(formData.newListingPromotion),
+                  percentage: 20,
+                  maxBookings: 3,
+                },
+              },
             },
             room_type_counts: finalRoomTypeCounts,
             room_type_prices: finalRoomTypePrices,

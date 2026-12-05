@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Property } from '@/lib/types';
 import { AMENITIES, CATEGORIZED_AMENITIES, AmenityItem } from '@/lib/amenities';
-import { Plus, X, ChevronRight, ChevronLeft, Home, Sparkles, Layers, Users, User, Bed, Building2, CheckCircle, Bath, Clock, AlertCircle, ChevronDown, Palmtree, Tent, LayoutGrid, Castle, Trees, Building, BadgePercent, DollarSign, ListPlus, IndianRupee, Maximize2, Eye } from 'lucide-react';
+import { Plus, X, Check, ChevronRight, ChevronLeft, Home, Sparkles, Layers, Users, User, Bed, Building2, CheckCircle, Bath, Clock, AlertCircle, ChevronDown, Palmtree, Tent, LayoutGrid, Castle, Trees, Building, BadgePercent, DollarSign, ListPlus, IndianRupee, Maximize2, Eye } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { supabase } from '@/lib/supabaseClient'; // Import supabase client
 import { NumberInput } from '@/components/ui/number-input';
@@ -99,6 +99,7 @@ export interface FormData {
   latitude?: number;
   longitude?: number;
   bulkBookingDiscount: number | string;
+  newListingPromotion: boolean;
 }
 
 const PROPERTY_ROOM_TYPES: Record<string, string[]> = {
@@ -176,6 +177,7 @@ const AddPropertyModal = ({
     latitude: undefined,
     longitude: undefined,
     bulkBookingDiscount: 10, // Default 10%
+    newListingPromotion: true,
   });
   const [newCustomAmenity, setNewCustomAmenity] = useState('');
   const [disabledFields, setDisabledFields] = useState<Record<string, boolean>>({
@@ -426,6 +428,7 @@ const AddPropertyModal = ({
         latitude: propertyToEdit.latitude,
         longitude: propertyToEdit.longitude,
         bulkBookingDiscount: (['Home Stay', 'Villa'].includes(propertyToEdit.tier || '') || initialRoomTypes.includes('Entire Resort') || initialRoomTypes.includes('Entire Apartment')) ? 0 : (propertyToEdit.bulk_booking_discount !== undefined && propertyToEdit.bulk_booking_discount !== null ? propertyToEdit.bulk_booking_discount : 10),
+        newListingPromotion: Boolean((propertyToEdit.room_type_amenities as any)?._discounts?.newListingPromotion?.enabled),
       });
       setDisabledFields({
         name: false,
@@ -494,6 +497,7 @@ const AddPropertyModal = ({
         latitude: undefined,
         longitude: undefined,
         bulkBookingDiscount: 10,
+        newListingPromotion: true,
       });
       setIsBulkDiscountEnabled(true);
       lastNonZeroDiscount.current = 10;
@@ -2752,6 +2756,60 @@ const AddPropertyModal = ({
                     </AnimatePresence>
                   </div>
                 )}
+
+                {/* New listing promotion */}
+                <div className="bg-white text-zinc-900 rounded-2xl md:rounded-3xl p-5 md:p-6 border border-zinc-200 shadow-xl">
+                  <div className="flex items-center justify-between mb-4">
+                    <span className="text-sm font-bold text-zinc-900">New listing promotion</span>
+                    {formData.newListingPromotion ? (
+                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">
+                        Active
+                      </span>
+                    ) : (
+                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-zinc-100 text-zinc-500">
+                        Removed
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="text-center py-3">
+                    <div className={`text-4xl md:text-5xl font-black tracking-tight ${formData.newListingPromotion ? 'text-zinc-900' : 'text-zinc-400 line-through'}`}>
+                      20% off
+                    </div>
+                    <p className="text-xs md:text-sm text-zinc-500 font-medium mt-1.5">
+                      For next 3 bookings
+                    </p>
+                  </div>
+
+                  <div className="mt-4 bg-zinc-100/90 rounded-2xl p-4 space-y-2.5">
+                    <p className="text-xs md:text-sm font-bold text-zinc-900">What you get</p>
+                    <div className="flex items-center gap-2.5 text-xs md:text-sm text-zinc-700 font-medium">
+                      <Check className="w-4 h-4 text-zinc-900 shrink-0" />
+                      <span>Highlighted in emails</span>
+                    </div>
+                    <div className="flex items-center gap-2.5 text-xs md:text-sm text-zinc-700 font-medium">
+                      <Check className="w-4 h-4 text-zinc-900 shrink-0" />
+                      <span>Discount banner on listing</span>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setFormData((prev) => ({
+                        ...prev,
+                        newListingPromotion: !prev.newListingPromotion,
+                      }))
+                    }
+                    className={`mt-5 w-full py-3 rounded-xl text-sm font-bold transition-all active:scale-[0.99] ${
+                      formData.newListingPromotion
+                        ? 'bg-zinc-900 hover:bg-zinc-800 text-white'
+                        : 'bg-sky-500 hover:bg-sky-600 text-white'
+                    }`}
+                  >
+                    {formData.newListingPromotion ? 'Remove promotion' : 'Add promotion'}
+                  </button>
+                </div>
 
                 <div className="p-4 md:p-6 bg-brand-default/5 border border-brand-default/10 rounded-2xl md:rounded-3xl flex gap-4">
                   <div className="p-2 bg-brand-default/10 rounded-xl h-fit">

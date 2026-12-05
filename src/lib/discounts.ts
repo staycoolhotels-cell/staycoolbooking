@@ -20,6 +20,11 @@ export interface PropertyDiscounts {
     percentage?: number;
     festivalName?: string;
   };
+  newListingPromotion?: {
+    enabled?: boolean;
+    percentage?: number;
+    maxBookings?: number;
+  };
 }
 
 export interface CalculateDiscountParams {
@@ -30,6 +35,7 @@ export interface CalculateDiscountParams {
   roomsToBook?: number;
   totalRooms?: number;
   bulkBookingDiscount?: number;
+  totalBookings?: number;
   discounts?: PropertyDiscounts | null;
 }
 
@@ -38,11 +44,11 @@ export interface CalculatedDiscount {
   percentage: number;
   label: string;
   hasDiscount: boolean;
-  type: 'festival' | 'specialOffer' | 'longStay' | 'earlyBird' | 'bulk' | 'none';
+  type: 'festival' | 'specialOffer' | 'longStay' | 'earlyBird' | 'newListing' | 'bulk' | 'none';
 }
 
 export interface ActiveDiscountItem {
-  id: 'festival' | 'specialOffer' | 'longStay' | 'earlyBird';
+  id: 'festival' | 'specialOffer' | 'longStay' | 'earlyBird' | 'newListing';
   title: string;
   badgeText: string;
   conditionText: string;
@@ -90,9 +96,25 @@ function isSpecialOfferValid(activeUntil?: string): boolean {
 /**
  * Returns all currently active promotional discounts configured by the host.
  */
-export function getActiveDiscounts(discounts: PropertyDiscounts | null): ActiveDiscountItem[] {
+export function getActiveDiscounts(discounts: PropertyDiscounts | null, totalBookings: number = 0): ActiveDiscountItem[] {
   if (!discounts || typeof discounts !== 'object') return [];
   const items: ActiveDiscountItem[] = [];
+
+  if (discounts.newListingPromotion?.enabled) {
+    const maxB = Number(discounts.newListingPromotion.maxBookings) || 3;
+    if (totalBookings < maxB) {
+      const pct = Math.min(90, Math.max(0, Number(discounts.newListingPromotion.percentage) || 20));
+      const remaining = maxB - totalBookings;
+      if (pct > 0) {
+        items.push({
+          id: 'newListing',
+          title: 'New Listing Promotion',
+          badgeText: `${pct}% OFF`,
+          conditionText: `For next ${remaining} ${remaining === 1 ? 'booking' : 'bookings'}`,
+        });
+      }
+    }
+  }
 
   if (discounts.earlyBird?.enabled) {
     const pct = Math.min(90, Math.max(0, Number(discounts.earlyBird.percentage) || 0));
@@ -165,7 +187,7 @@ export function extractDiscounts(data: any): PropertyDiscounts | null {
     data._discounts ||
     data.discounts ||
     data;
-  if (raw && typeof raw === 'object' && (raw.festival || raw.longStay || raw.earlyBird || raw.specialOffer)) {
+  if (raw && typeof raw === 'object' && (raw.festival || raw.longStay || raw.earlyBird || raw.specialOffer || raw.newListingPromotion)) {
     return raw as PropertyDiscounts;
   }
   return null;
@@ -177,15 +199,29 @@ export function extractDiscounts(data: any): PropertyDiscounts | null {
  */
 export function getPreviewDiscount(
   discounts: PropertyDiscounts | null,
-  basePrice: number = 1000
-): { percentage: number; label: string; hasDiscount: boolean; type: 'festival' | 'specialOffer' | 'longStay' | 'earlyBird' | 'none' } {
+  basePrice: number = 1000,
+  totalBookings: number = 0
+): { percentage: number; label: string; hasDiscount: boolean; type: 'festival' | 'specialOffer' | 'longStay' | 'earlyBird' | 'newListing' | 'none' } {
   if (!discounts || typeof discounts !== 'object') {
     return { percentage: 0, label: '', hasDiscount: false, type: 'none' };
   }
 
   let bestPct = 0;
   let bestLabel = '';
-  let bestType: 'festival' | 'specialOffer' | 'longStay' | 'earlyBird' | 'none' = 'none';
+  let bestType: 'festival' | 'specialOffer' | 'longStay' | 'earlyBird' | 'newListing' | 'none' = 'none';
+
+  // 0. New Listing Promotion
+  if (discounts.newListingPromotion?.enabled) {
+    const maxB = Number(discounts.newListingPromotion.maxBookings) || 3;
+    if (totalBookings < maxB) {
+      const pct = Math.min(90, Math.max(0, Number(discounts.newListingPromotion.percentage) || 20));
+      if (pct > bestPct) {
+        bestPct = pct;
+        bestLabel = `${pct}% Off New Listing Promotion`;
+        bestType = 'newListing';
+      }
+    }
+  }
 
   // 1. Festival discount
   if (discounts.festival?.enabled) {
@@ -257,6 +293,7 @@ export function calculateApplicableDiscount({
   roomsToBook = 1,
   totalRooms = 1,
   bulkBookingDiscount = 10,
+  totalBookings = 0,
   discounts = null,
 }: CalculateDiscountParams): CalculatedDiscount {
   if (baseTotal <= 0) {
@@ -264,6 +301,24 @@ export function calculateApplicableDiscount({
   }
 
   const candidates: CalculatedDiscount[] = [];
+
+  // 0. Check New Listing Promotion
+  if (discounts?.newListingPromotion?.enabled) {
+    const maxB = Number(discounts.newListingPromotion.maxBookings) || 3;
+    if (totalBookings < maxB) {
+      const pct = Math.min(90, Math.max(0, Number(discounts.newListingPromotion.percentage) || 20));
+      if (pct > 0) {
+        const amount = Math.round(baseTotal * (pct / 100));
+        candidates.push({
+          amount,
+          percentage: pct,
+          label: `${pct}% Off New Listing Promotion`,
+          hasDiscount: true,
+          type: 'newListing',
+        });
+      }
+    }
+  }
 
   // A. Check Festival Discount
   if (discounts?.festival?.enabled) {

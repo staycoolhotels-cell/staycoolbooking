@@ -42,6 +42,7 @@ interface BookingCardProps {
   weekendPrice?: number;
   roomTypeCounts?: Record<string, number>;
   roomTypeSpecs?: Record<string, { guestsCount?: number; bed?: string; sqft?: string | number; view?: string }>;
+  totalBookings?: number;
   discounts?: any;
 }
 
@@ -65,6 +66,7 @@ const BookingCard = ({
   weekendPrice = 0,
   roomTypeCounts = {},
   roomTypeSpecs = {},
+  totalBookings = 0,
   discounts = null,
 }: BookingCardProps) => {
   const router = useRouter();
@@ -899,7 +901,7 @@ const BookingCard = ({
 
   const activeDiscountsList = useMemo(() => {
     const list: Array<{ id: string; title: string; badgeText: string; conditionText: string }> = [
-      ...getActiveDiscounts(parsedDiscounts),
+      ...getActiveDiscounts(parsedDiscounts, totalBookings),
     ];
     if (
       totalRooms > 1 &&
@@ -915,11 +917,11 @@ const BookingCard = ({
       });
     }
     return list;
-  }, [parsedDiscounts, totalRooms, isBulkBookingAllowed, hotelRoomTypes, bulkBookingDiscount, unitsName]);
+  }, [parsedDiscounts, totalBookings, totalRooms, isBulkBookingAllowed, hotelRoomTypes, bulkBookingDiscount, unitsName]);
 
   const previewDiscount = useMemo(() => {
-    return getPreviewDiscount(parsedDiscounts, displayPrice);
-  }, [parsedDiscounts, displayPrice]);
+    return getPreviewDiscount(parsedDiscounts, displayPrice, totalBookings);
+  }, [parsedDiscounts, displayPrice, totalBookings]);
 
   const discountResult = useMemo(() => {
     return calculateApplicableDiscount({
@@ -930,9 +932,10 @@ const BookingCard = ({
       roomsToBook,
       totalRooms,
       bulkBookingDiscount,
+      totalBookings,
       discounts: parsedDiscounts,
     });
-  }, [baseTotal, nights, checkIn, bookingType, roomsToBook, totalRooms, bulkBookingDiscount, parsedDiscounts]);
+  }, [baseTotal, nights, checkIn, bookingType, roomsToBook, totalRooms, bulkBookingDiscount, totalBookings, parsedDiscounts]);
 
   const discount = discountResult.amount;
   const discountLabel = discountResult.label || 'Discount Savings';

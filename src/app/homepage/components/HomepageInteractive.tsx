@@ -28,6 +28,7 @@ import Footer from './Footer';
 import Icon from '@/components/ui/AppIcon';
 import useIntersectionObserver from './useIntersectionObserver';
 import { supabase } from '@/lib/supabaseClient';
+import { extractDiscounts, getPreviewDiscount } from '@/lib/discounts';
 
 import { motion } from 'framer-motion';
 import { Property, User } from '@/lib/types';
@@ -101,44 +102,11 @@ const mapPropertyForCard = (property: Property): PropertyForCard => {
   }
 
   // Extract active discounts from room_type_amenities._discounts or discounts
-  const rawDiscounts = (property.room_type_amenities as any)?._discounts || (property as any)?.discounts;
-  let discountPercent = 0;
-  let discountLabel = '';
-
-  if (rawDiscounts && typeof rawDiscounts === 'object') {
-    if (rawDiscounts.festival?.enabled && Number(rawDiscounts.festival?.percentage) > discountPercent) {
-      discountPercent = Number(rawDiscounts.festival.percentage);
-      discountLabel = `${discountPercent}% Off during ${rawDiscounts.festival.festivalName || 'Festival'}`;
-    }
-    if (rawDiscounts.longStay?.enabled && Number(rawDiscounts.longStay?.percentage) > discountPercent) {
-      discountPercent = Number(rawDiscounts.longStay.percentage);
-      discountLabel = `${discountPercent}% Off for ${rawDiscounts.longStay.minNights || 7}+ nights`;
-    }
-    if (rawDiscounts.earlyBird?.enabled && Number(rawDiscounts.earlyBird?.percentage) > discountPercent) {
-      discountPercent = Number(rawDiscounts.earlyBird.percentage);
-      discountLabel = `${discountPercent}% Off Advance Booking`;
-    }
-    if (rawDiscounts.specialOffer?.enabled) {
-      if (rawDiscounts.specialOffer.type === 'percentage') {
-        const pct = Number(rawDiscounts.specialOffer.value) || 0;
-        if (pct > discountPercent) {
-          discountPercent = pct;
-          discountLabel = `${pct}% Off Limited Offer`;
-        }
-      } else {
-        const fixedVal = Number(rawDiscounts.specialOffer.value) || 0;
-        const equivPct = Math.round((fixedVal / (displayPrice || 1)) * 100);
-        if (equivPct > discountPercent) {
-          discountPercent = Math.min(90, equivPct);
-          discountLabel = `₹${fixedVal} Off Special Offer`;
-        }
-      }
-    }
-  }
-
-  discountPercent = Math.min(90, Math.max(0, discountPercent));
-  const discountedPrice = discountPercent > 0 
-    ? Math.max(1, Math.round(displayPrice * (1 - discountPercent / 100))) 
+  const previewDiscount = getPreviewDiscount(extractDiscounts(property), displayPrice);
+  const discountPercent = previewDiscount.percentage;
+  const discountLabel = previewDiscount.label;
+  const discountedPrice = discountPercent > 0
+    ? Math.max(1, Math.round(displayPrice * (1 - discountPercent / 100)))
     : displayPrice;
 
   return {
