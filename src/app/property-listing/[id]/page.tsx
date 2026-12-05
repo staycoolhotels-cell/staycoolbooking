@@ -147,6 +147,17 @@ export default async function PropertyListingPage({ params }: { params: Promise<
     const reviews = reviewsRes.data || [];
     const upsellAmenities = upsellAmenitiesRes.data || [];
     const totalBookingsCount = bookingsCountRes.count ?? 0;
+    const promoActivatedAt = (property.room_type_amenities as any)?._discounts?.newListingPromotion?.activatedAt;
+    let promoBookingsCount = totalBookingsCount;
+    if (promoActivatedAt) {
+        const { count: postPromoCount } = await adminSupabase
+            .from('bookings')
+            .select('*', { count: 'exact', head: true })
+            .eq('property_id', id)
+            .in('status', ['confirmed', 'checked_in', 'completed'])
+            .gte('created_at', promoActivatedAt);
+        promoBookingsCount = postPromoCount ?? 0;
+    }
     const roomsList = roomsListRes.data || [];
 
     // Build room type counts map
@@ -286,6 +297,7 @@ export default async function PropertyListingPage({ params }: { params: Promise<
         reviewCount: reviews?.length || 0,
         isVerified: host.kyc_status === 'verified',
         totalBookings: totalBookingsCount || 0,
+        promoBookingsCount,
         images: processImages(property.images, property.image_url, property.title),
         description: property.description,
         propertyType: property.tier || property.type || 'Apartment',

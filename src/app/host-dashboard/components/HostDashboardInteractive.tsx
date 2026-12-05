@@ -1040,6 +1040,12 @@ const HostDashboardInteractive = ({
                 enabled: Boolean(formData.newListingPromotion),
                 percentage: 20,
                 maxBookings: 3,
+                activatedAt: formData.newListingPromotion
+                  ? ((propertyToEdit?.room_type_amenities as any)?._discounts?.newListingPromotion?.enabled &&
+                     (propertyToEdit?.room_type_amenities as any)?._discounts?.newListingPromotion?.activatedAt
+                      ? (propertyToEdit?.room_type_amenities as any)._discounts.newListingPromotion.activatedAt
+                      : new Date().toISOString())
+                  : null,
               },
             },
           },
@@ -1135,6 +1141,7 @@ const HostDashboardInteractive = ({
                   enabled: Boolean(formData.newListingPromotion),
                   percentage: 20,
                   maxBookings: 3,
+                  activatedAt: formData.newListingPromotion ? new Date().toISOString() : null,
                 },
               },
             },

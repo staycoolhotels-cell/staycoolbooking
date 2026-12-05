@@ -75,6 +75,7 @@ interface PropertyData {
   reviewCount: number;
   isVerified: boolean;
   totalBookings: number;
+  promoBookingsCount?: number;
   images: PropertyImage[];
   description: string;
   propertyType: string;
@@ -489,7 +490,7 @@ const PropertyListingInteractive = ({ propertyData }: PropertyListingInteractive
                   weekendPrice={propertyData.weekendPrice}
                   roomTypeCounts={propertyData.roomTypeCounts}
                   roomTypeSpecs={propertyData.roomTypeSpecs}
-                  totalBookings={propertyData.totalBookings}
+                  totalBookings={propertyData.promoBookingsCount ?? propertyData.totalBookings}
                   discounts={propertyData.discounts || (propertyData.roomTypeAmenities as any)?._discounts}
                 />
               </div>
@@ -543,7 +544,7 @@ const PropertyListingInteractive = ({ propertyData }: PropertyListingInteractive
                   weekendPrice={propertyData.weekendPrice}
                   roomTypeCounts={propertyData.roomTypeCounts}
                   roomTypeSpecs={propertyData.roomTypeSpecs}
-                  totalBookings={propertyData.totalBookings}
+                  totalBookings={propertyData.promoBookingsCount ?? propertyData.totalBookings}
                   discounts={propertyData.discounts || (propertyData.roomTypeAmenities as any)?._discounts}
                 />
               </div>
