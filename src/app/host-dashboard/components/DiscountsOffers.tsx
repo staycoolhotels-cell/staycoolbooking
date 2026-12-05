@@ -15,7 +15,8 @@ import {
   ChevronDown,
   Save,
   Building2,
-  BadgePercent
+  BadgePercent,
+  PartyPopper
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { motion } from 'framer-motion';
@@ -707,7 +708,7 @@ export default function DiscountsOffers({ properties = [], onUpdate }: Discounts
             <div className="flex items-start sm:items-center justify-between gap-3 flex-wrap sm:flex-nowrap">
               <div className="flex items-center gap-3 min-w-[200px]">
                 <div className="w-10 h-10 rounded-xl bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-purple-400 shrink-0">
-                  <Sparkles className="w-5 h-5" />
+                  <PartyPopper className="w-5 h-5" />
                 </div>
                 <div>
                   <h3 className="text-sm sm:text-base font-bold text-white">Festival Discount</h3>
