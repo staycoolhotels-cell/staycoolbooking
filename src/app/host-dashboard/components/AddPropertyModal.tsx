@@ -2758,37 +2758,37 @@ const AddPropertyModal = ({
                 )}
 
                 {/* New listing promotion */}
-                <div className="bg-white text-zinc-900 rounded-2xl md:rounded-3xl p-5 md:p-6 border border-zinc-200 shadow-xl">
-                  <div className="flex items-center justify-between mb-4">
-                    <span className="text-sm font-bold text-zinc-900">New listing promotion</span>
+                <div className="bg-white text-zinc-900 rounded-2xl p-3.5 border border-zinc-200 shadow-lg max-w-[310px]">
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-xs font-bold text-zinc-900">New listing promotion</span>
                     {formData.newListingPromotion ? (
-                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">
+                      <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-emerald-100 text-emerald-700">
                         Active
                       </span>
                     ) : (
-                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-zinc-100 text-zinc-500">
+                      <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-zinc-100 text-zinc-500">
                         Removed
                       </span>
                     )}
                   </div>
 
-                  <div className="text-center py-3">
-                    <div className={`text-4xl md:text-5xl font-black tracking-tight ${formData.newListingPromotion ? 'text-zinc-900' : 'text-zinc-400 line-through'}`}>
+                  <div className="text-center py-1.5">
+                    <div className={`text-2xl font-black tracking-tight ${formData.newListingPromotion ? 'text-zinc-900' : 'text-zinc-400 line-through'}`}>
                       20% off
                     </div>
-                    <p className="text-xs md:text-sm text-zinc-500 font-medium mt-1.5">
+                    <p className="text-[11px] text-zinc-500 font-medium mt-0.5">
                       For next 3 bookings
                     </p>
                   </div>
 
-                  <div className="mt-4 bg-zinc-100/90 rounded-2xl p-4 space-y-2.5">
-                    <p className="text-xs md:text-sm font-bold text-zinc-900">What you get</p>
-                    <div className="flex items-center gap-2.5 text-xs md:text-sm text-zinc-700 font-medium">
-                      <Check className="w-4 h-4 text-zinc-900 shrink-0" />
+                  <div className="mt-2.5 bg-zinc-100/90 rounded-xl p-2.5 space-y-1.5">
+                    <p className="text-[11px] font-bold text-zinc-900">What you get</p>
+                    <div className="flex items-center gap-2 text-[11px] text-zinc-700 font-medium">
+                      <Check className="w-3.5 h-3.5 text-zinc-900 shrink-0" />
                       <span>Highlighted in emails</span>
                     </div>
-                    <div className="flex items-center gap-2.5 text-xs md:text-sm text-zinc-700 font-medium">
-                      <Check className="w-4 h-4 text-zinc-900 shrink-0" />
+                    <div className="flex items-center gap-2 text-[11px] text-zinc-700 font-medium">
+                      <Check className="w-3.5 h-3.5 text-zinc-900 shrink-0" />
                       <span>Discount banner on listing</span>
                     </div>
                   </div>
@@ -2801,7 +2801,7 @@ const AddPropertyModal = ({
                         newListingPromotion: !prev.newListingPromotion,
                       }))
                     }
-                    className={`mt-5 w-full py-3 rounded-xl text-sm font-bold transition-all active:scale-[0.99] ${
+                    className={`mt-3 w-full py-2 rounded-lg text-xs font-bold transition-all active:scale-[0.99] ${
                       formData.newListingPromotion
                         ? 'bg-zinc-900 hover:bg-zinc-800 text-white'
                         : 'bg-sky-500 hover:bg-sky-600 text-white'
