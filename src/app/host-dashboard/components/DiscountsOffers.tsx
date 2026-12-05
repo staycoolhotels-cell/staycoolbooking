@@ -72,6 +72,61 @@ interface DiscountsOffersProps {
   onUpdate?: () => void;
 }
 
+function DiscountNumberInput({
+  value,
+  onChange,
+  min = 1,
+  max,
+  className = 'w-10 text-center font-bold text-white text-sm bg-transparent focus:outline-none',
+}: {
+  value: number;
+  onChange: (val: number) => void;
+  min?: number;
+  max?: number;
+  className?: string;
+}) {
+  const [draft, setDraft] = useState<string>(value > 0 ? String(value) : '');
+
+  useEffect(() => {
+    setDraft((prev) => {
+      if (prev === '' && value === 0) return '';
+      return String(value);
+    });
+  }, [value]);
+
+  return (
+    <input
+      type="text"
+      inputMode="numeric"
+      value={draft}
+      onChange={(e) => {
+        const digits = e.target.value.replace(/\D/g, '');
+        if (digits === '') {
+          setDraft('');
+          onChange(0);
+          return;
+        }
+        let num = parseInt(digits, 10);
+        if (max !== undefined && num > max) num = max;
+        setDraft(String(num));
+        onChange(num);
+      }}
+      onBlur={() => {
+        const num = parseInt(draft, 10);
+        if (isNaN(num) || num < min) {
+          setDraft(String(min));
+          onChange(min);
+        } else {
+          const clamped = max !== undefined ? Math.min(max, num) : num;
+          setDraft(String(clamped));
+          onChange(clamped);
+        }
+      }}
+      className={className}
+    />
+  );
+}
+
 export default function DiscountsOffers({ properties = [], onUpdate }: DiscountsOffersProps) {
   const [selectedPropertyId, setSelectedPropertyId] = useState<string>(
     properties.length > 0 ? properties[0].id : ''
@@ -377,18 +432,15 @@ export default function DiscountsOffers({ properties = [], onUpdate }: Discounts
                 <div className="flex items-center gap-2 flex-wrap">
                   {/* Percentage input */}
                   <div className="flex items-center border border-zinc-700/80 rounded-xl overflow-hidden bg-zinc-900/90 px-2.5 py-1.5 focus-within:ring-2 focus-within:ring-blue-500 focus-within:border-blue-500">
-                    <input
-                      type="number"
-                      min="1"
-                      max="90"
+                    <DiscountNumberInput
                       value={discounts.earlyBird.percentage}
-                      onChange={(e) =>
+                      max={90}
+                      onChange={(val) =>
                         setDiscounts((prev) => ({
                           ...prev,
-                          earlyBird: { ...prev.earlyBird, percentage: Math.min(90, Math.max(0, parseInt(e.target.value) || 0)) },
+                          earlyBird: { ...prev.earlyBird, percentage: val },
                         }))
                       }
-                      className="w-10 text-center font-bold text-white text-sm bg-transparent focus:outline-none"
                     />
                     <span className="text-zinc-400 text-xs font-semibold ml-1">%</span>
                   </div>
@@ -462,18 +514,15 @@ export default function DiscountsOffers({ properties = [], onUpdate }: Discounts
                 <div className="flex items-center gap-2 flex-wrap">
                   {/* Percentage input */}
                   <div className="flex items-center border border-zinc-700/80 rounded-xl overflow-hidden bg-zinc-900/90 px-2.5 py-1.5 focus-within:ring-2 focus-within:ring-blue-500 focus-within:border-blue-500">
-                    <input
-                      type="number"
-                      min="1"
-                      max="90"
+                    <DiscountNumberInput
                       value={discounts.longStay.percentage}
-                      onChange={(e) =>
+                      max={90}
+                      onChange={(val) =>
                         setDiscounts((prev) => ({
                           ...prev,
-                          longStay: { ...prev.longStay, percentage: Math.min(90, Math.max(0, parseInt(e.target.value) || 0)) },
+                          longStay: { ...prev.longStay, percentage: val },
                         }))
                       }
-                      className="w-10 text-center font-bold text-white text-sm bg-transparent focus:outline-none"
                     />
                     <span className="text-zinc-400 text-xs font-semibold ml-1">%</span>
                   </div>
@@ -550,16 +599,15 @@ export default function DiscountsOffers({ properties = [], onUpdate }: Discounts
                     <span className="text-zinc-400 font-bold text-xs mr-1">
                       {discounts.specialOffer.type === 'fixed' ? '₹' : ''}
                     </span>
-                    <input
-                      type="number"
-                      min="1"
+                    <DiscountNumberInput
                       value={discounts.specialOffer.value}
-                      onChange={(e) =>
+                      max={discounts.specialOffer.type === 'percentage' ? 90 : undefined}
+                      onChange={(val) =>
                         setDiscounts((prev) => ({
                           ...prev,
                           specialOffer: {
                             ...prev.specialOffer,
-                            value: Math.max(0, parseInt(e.target.value) || 0),
+                            value: val,
                           },
                         }))
                       }
@@ -671,18 +719,15 @@ export default function DiscountsOffers({ properties = [], onUpdate }: Discounts
                 <div className="flex items-center gap-2 flex-wrap">
                   {/* Percentage input */}
                   <div className="flex items-center border border-zinc-700/80 rounded-xl overflow-hidden bg-zinc-900/90 px-2.5 py-1.5 focus-within:ring-2 focus-within:ring-purple-500 focus-within:border-purple-500">
-                    <input
-                      type="number"
-                      min="1"
-                      max="90"
+                    <DiscountNumberInput
                       value={discounts.festival.percentage}
-                      onChange={(e) =>
+                      max={90}
+                      onChange={(val) =>
                         setDiscounts((prev) => ({
                           ...prev,
-                          festival: { ...prev.festival, percentage: Math.min(90, Math.max(0, parseInt(e.target.value) || 0)) },
+                          festival: { ...prev.festival, percentage: val },
                         }))
                       }
-                      className="w-10 text-center font-bold text-white text-sm bg-transparent focus:outline-none"
                     />
                     <span className="text-zinc-400 text-xs font-semibold ml-1">%</span>
                   </div>
@@ -802,18 +847,15 @@ export default function DiscountsOffers({ properties = [], onUpdate }: Discounts
                 <div className="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-end mt-2 sm:mt-0">
                   <div className="flex items-center gap-2 flex-wrap">
                     <div className="flex items-center border border-zinc-700/80 rounded-xl overflow-hidden bg-zinc-900/90 px-2.5 py-1.5 focus-within:ring-2 focus-within:ring-sky-500 focus-within:border-sky-500">
-                      <input
-                        type="number"
-                        min="1"
-                        max="10"
+                      <DiscountNumberInput
                         value={bulkDiscount.percentage}
-                        onChange={(e) =>
+                        max={10}
+                        onChange={(val) =>
                           setBulkDiscount((prev) => ({
                             ...prev,
-                            percentage: Math.min(10, Math.max(1, parseInt(e.target.value) || 1)),
+                            percentage: val,
                           }))
                         }
-                        className="w-10 text-center font-bold text-white text-sm bg-transparent focus:outline-none"
                       />
                       <span className="text-zinc-400 text-xs font-semibold ml-1">%</span>
                     </div>
