@@ -225,8 +225,8 @@ const PropertyCard = ({
 
         <div className="h-px w-full bg-gradient-to-r from-white/10 via-white/5 to-transparent" />
 
-        <div className="flex justify-between items-center">
-          <div className="flex flex-col">
+        <div className="flex justify-between items-center min-w-0">
+          <div className="flex flex-col min-w-0 w-full">
             <div className="flex items-baseline gap-1.5">
               {property.discountPercent !== undefined && property.discountPercent > 0 && (
                 <span className="text-[11px] sm:text-xs font-semibold text-zinc-500 line-through">
@@ -242,8 +242,8 @@ const PropertyCard = ({
               <span className="text-zinc-500 text-[8px] sm:text-[9px] font-medium">/ night</span>
             </div>
             {property.discountPercent !== undefined && property.discountPercent > 0 ? (
-              <div className="flex items-center gap-1 mt-0.5">
-                <span className="inline-flex items-center gap-1 bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 px-1.5 py-0.5 rounded text-[8px] sm:text-[9px] font-semibold max-w-full">
+              <div className="flex items-center gap-1 mt-0.5 min-w-0 w-full">
+                <span className="inline-flex items-center gap-1 bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 px-1.5 py-0.5 rounded text-[8px] sm:text-[9px] font-semibold max-w-full min-w-0">
                   <Icon name="CheckIcon" size={9} className="text-emerald-400 shrink-0" />
                   <span className="truncate">{property.discountLabel || `${property.discountPercent}% Off on all bookings`}</span>
                 </span>
