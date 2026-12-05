@@ -18,6 +18,7 @@ import {
   BadgePercent
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { motion } from 'framer-motion';
 
 export interface PropertyDiscounts {
   earlyBird: {
@@ -927,11 +928,32 @@ export default function DiscountsOffers({ properties = [], onUpdate }: Discounts
                 className="w-full h-full object-cover"
               />
 
-              {/* Green Discount Badge (Top Right) */}
+              {/* 3D Diagonal Corner Ribbon Banner (Top-Left - Matching Homepage PropertyCard) */}
               {effectiveDiscountPct > 0 && (
-                <div className="absolute top-3 right-3 bg-emerald-500 text-black font-black text-xs px-2.5 py-1 rounded-lg shadow-xl flex items-center gap-1">
-                  <Tag className="w-3.5 h-3.5" />
-                  <span>{effectiveDiscountPct}% OFF</span>
+                <div className="absolute top-0 left-0 w-24 h-24 overflow-hidden z-20 pointer-events-none">
+                  <div
+                    className="absolute -left-10 top-4 w-40 py-1 flex items-center justify-center bg-gradient-to-r from-[#990014] via-[#ff1f38] to-[#990014] shadow-xl"
+                    style={{
+                      transform: 'rotate(-45deg)',
+                      transformOrigin: 'center center',
+                      boxShadow: '0 3px 12px rgba(255, 31, 56, 0.55), 0 1px 3px rgba(0,0,0,0.7)',
+                      borderTop: '1px solid rgba(255, 255, 255, 0.45)',
+                      borderBottom: '1px solid rgba(0, 0, 0, 0.45)',
+                    }}
+                  >
+                    <div className="absolute top-0 inset-x-0 h-[1.5px] bg-gradient-to-r from-transparent via-white/80 to-transparent pointer-events-none" />
+                    <div className="absolute bottom-0 inset-x-0 h-[1.5px] bg-gradient-to-r from-transparent via-black/50 to-transparent pointer-events-none" />
+
+                    <motion.div
+                      className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/50 to-transparent skew-x-12 pointer-events-none"
+                      animate={{ translateX: ['-100%', '200%'] }}
+                      transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut', repeatDelay: 0.8 }}
+                    />
+
+                    <span className="relative z-10 text-white font-black text-[9.5px] tracking-wider uppercase drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] select-none">
+                      {effectiveDiscountPct}% OFF
+                    </span>
+                  </div>
                 </div>
               )}
             </div>
