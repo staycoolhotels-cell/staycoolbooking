@@ -2781,18 +2781,6 @@ const AddPropertyModal = ({
                     </p>
                   </div>
 
-                  <div className="mt-2.5 bg-zinc-100/90 rounded-xl p-2.5 space-y-1.5">
-                    <p className="text-[11px] font-bold text-zinc-900">What you get</p>
-                    <div className="flex items-center gap-2 text-[11px] text-zinc-700 font-medium">
-                      <Check className="w-3.5 h-3.5 text-zinc-900 shrink-0" />
-                      <span>Highlighted in emails</span>
-                    </div>
-                    <div className="flex items-center gap-2 text-[11px] text-zinc-700 font-medium">
-                      <Check className="w-3.5 h-3.5 text-zinc-900 shrink-0" />
-                      <span>Discount banner on listing</span>
-                    </div>
-                  </div>
-
                   <button
                     type="button"
                     onClick={() =>
