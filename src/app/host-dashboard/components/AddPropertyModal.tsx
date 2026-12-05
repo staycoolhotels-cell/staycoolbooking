@@ -2758,45 +2758,79 @@ const AddPropertyModal = ({
                 )}
 
                 {/* New listing promotion */}
-                <div className="bg-white text-zinc-900 rounded-2xl p-3.5 border border-zinc-200 shadow-lg max-w-[310px]">
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-xs font-bold text-zinc-900">New listing promotion</span>
-                    {formData.newListingPromotion ? (
-                      <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-emerald-100 text-emerald-700">
-                        Active
-                      </span>
-                    ) : (
-                      <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-zinc-100 text-zinc-500">
-                        Removed
-                      </span>
-                    )}
-                  </div>
+                <div
+                  className={`relative overflow-hidden rounded-2xl p-4 border transition-all duration-300 max-w-sm ${
+                    formData.newListingPromotion
+                      ? 'bg-gradient-to-br from-emerald-950/60 via-zinc-900/95 to-sky-950/50 border-emerald-500/35 shadow-[0_8px_30px_rgba(16,185,129,0.12)]'
+                      : 'bg-zinc-800/50 border-zinc-700/50'
+                  }`}
+                >
+                  {formData.newListingPromotion && (
+                    <div className="absolute -top-10 -right-10 w-28 h-28 bg-emerald-500/15 rounded-full blur-2xl pointer-events-none" />
+                  )}
 
-                  <div className="text-center py-1.5">
-                    <div className={`text-2xl font-black tracking-tight ${formData.newListingPromotion ? 'text-zinc-900' : 'text-zinc-400 line-through'}`}>
-                      20% off
+                  <div className="relative z-10 flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-2.5">
+                      <div
+                        className={`p-2 rounded-xl border transition-colors ${
+                          formData.newListingPromotion
+                            ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-400'
+                            : 'bg-zinc-800 border-zinc-700 text-zinc-500'
+                        }`}
+                      >
+                        <Sparkles className="w-4 h-4" />
+                      </div>
+                      <div>
+                        <span className="block text-xs font-black uppercase tracking-wider text-white">
+                          New Listing Promotion
+                        </span>
+                        <span className="text-[11px] text-zinc-400 font-medium">
+                          For next 3 bookings
+                        </span>
+                      </div>
                     </div>
-                    <p className="text-[11px] text-zinc-500 font-medium mt-0.5">
-                      For next 3 bookings
-                    </p>
+
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider border ${
+                        formData.newListingPromotion
+                          ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+                          : 'bg-zinc-800 text-zinc-500 border-zinc-700'
+                      }`}
+                    >
+                      {formData.newListingPromotion ? 'Active' : 'Off'}
+                    </span>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setFormData((prev) => ({
-                        ...prev,
-                        newListingPromotion: !prev.newListingPromotion,
-                      }))
-                    }
-                    className={`mt-3 w-full py-2 rounded-lg text-xs font-bold transition-all active:scale-[0.99] ${
-                      formData.newListingPromotion
-                        ? 'bg-zinc-900 hover:bg-zinc-800 text-white'
-                        : 'bg-sky-500 hover:bg-sky-600 text-white'
-                    }`}
-                  >
-                    {formData.newListingPromotion ? 'Remove promotion' : 'Add promotion'}
-                  </button>
+                  <div className="relative z-10 mt-3 pt-3 border-t border-dashed border-white/10 flex items-center justify-between gap-3">
+                    <div className="flex items-baseline gap-1.5">
+                      <span
+                        className={`text-2xl font-black tracking-tight ${
+                          formData.newListingPromotion
+                            ? 'bg-gradient-to-r from-emerald-400 to-sky-400 bg-clip-text text-transparent'
+                            : 'text-zinc-500 line-through'
+                        }`}
+                      >
+                        20% OFF
+                      </span>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setFormData((prev) => ({
+                          ...prev,
+                          newListingPromotion: !prev.newListingPromotion,
+                        }))
+                      }
+                      className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all active:scale-95 ${
+                        formData.newListingPromotion
+                          ? 'bg-white/10 hover:bg-red-500/20 text-zinc-200 hover:text-red-300 border border-white/10 hover:border-red-500/30'
+                          : 'bg-gradient-to-r from-emerald-500 to-sky-500 hover:opacity-95 text-slate-950 font-extrabold shadow-lg shadow-emerald-500/20'
+                      }`}
+                    >
+                      {formData.newListingPromotion ? 'Remove' : 'Add Promotion'}
+                    </button>
+                  </div>
                 </div>
 
                 <div className="p-4 md:p-6 bg-brand-default/5 border border-brand-default/10 rounded-2xl md:rounded-3xl flex gap-4">
