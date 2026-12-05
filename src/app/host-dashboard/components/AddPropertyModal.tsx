@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Property } from '@/lib/types';
 import { AMENITIES, CATEGORIZED_AMENITIES, AmenityItem } from '@/lib/amenities';
-import { Plus, X, Check, ChevronRight, ChevronLeft, Home, Sparkles, Layers, Users, User, Bed, Building2, CheckCircle, Bath, Clock, AlertCircle, ChevronDown, Palmtree, Tent, LayoutGrid, Castle, Trees, Building, BadgePercent, DollarSign, ListPlus, IndianRupee, Maximize2, Eye } from 'lucide-react';
+import { Plus, X, Check, Rocket, ChevronRight, ChevronLeft, Home, Sparkles, Layers, Users, User, Bed, Building2, CheckCircle, Bath, Clock, AlertCircle, ChevronDown, Palmtree, Tent, LayoutGrid, Castle, Trees, Building, BadgePercent, DollarSign, ListPlus, IndianRupee, Maximize2, Eye } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { supabase } from '@/lib/supabaseClient'; // Import supabase client
 import { NumberInput } from '@/components/ui/number-input';
@@ -2778,7 +2778,7 @@ const AddPropertyModal = ({
                             : 'bg-zinc-800 border-zinc-700 text-zinc-500'
                         }`}
                       >
-                        <Sparkles className="w-4 h-4" />
+                        <Rocket className="w-4 h-4" />
                       </div>
                       <div>
                         <span className="block text-xs font-black uppercase tracking-wider text-white">
