@@ -1053,7 +1053,7 @@ const HostDashboardInteractive = ({
               allowPartialCod: Boolean(formData.allowPartialCod),
               paymentOption: formData.allowPartialCod ? 'partial_cod' : 'full_online',
               advancePercentage: formData.allowPartialCod
-                ? Number(formData.advancePercentage) || 25
+                ? Number(formData.advancePercentage) || 30
                 : 0,
             },
           },
@@ -1157,7 +1157,7 @@ const HostDashboardInteractive = ({
                 allowPartialCod: Boolean(formData.allowPartialCod),
                 paymentOption: formData.allowPartialCod ? 'partial_cod' : 'full_online',
                 advancePercentage: formData.allowPartialCod
-                  ? Number(formData.advancePercentage) || 25
+                  ? Number(formData.advancePercentage) || 30
                   : 0,
               },
             },

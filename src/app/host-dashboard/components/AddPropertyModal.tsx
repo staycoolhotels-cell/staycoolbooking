@@ -185,7 +185,7 @@ const AddPropertyModal = ({
     newListingPromotionPercentage: 20,
     allowFullOnline: true,
     allowPartialCod: true,
-    advancePercentage: 25,
+    advancePercentage: 30,
   });
   const [newCustomAmenity, setNewCustomAmenity] = useState('');
   const [disabledFields, setDisabledFields] = useState<Record<string, boolean>>({
@@ -457,7 +457,10 @@ const AddPropertyModal = ({
           if (po?.paymentOption === 'full_online') return false;
           return true;
         })(),
-        advancePercentage: Number((propertyToEdit.room_type_amenities as any)?._paymentOptions?.advancePercentage) || 25,
+        advancePercentage: (() => {
+          const saved = Number((propertyToEdit.room_type_amenities as any)?._paymentOptions?.advancePercentage);
+          return [30, 40, 50].includes(saved) ? saved : 30;
+        })(),
       });
       setDisabledFields({
         name: false,
@@ -530,7 +533,7 @@ const AddPropertyModal = ({
         newListingPromotionPercentage: 20,
         allowFullOnline: true,
         allowPartialCod: true,
-        advancePercentage: 25,
+        advancePercentage: 30,
       });
       setIsBulkDiscountEnabled(true);
       lastNonZeroDiscount.current = 10;
@@ -2936,7 +2939,7 @@ const AddPropertyModal = ({
                       : parseFloat(String(formData.price)) || 0;
                   const isExamplePrice = enteredPrice <= 0;
                   const previewPrice = isExamplePrice ? 2000 : enteredPrice;
-                  const advancePct = formData.advancePercentage || 25;
+                  const advancePct = formData.advancePercentage || 30;
                   const advanceAmount = Math.round((previewPrice * advancePct) / 100);
                   const remainingAmount = Math.max(0, previewPrice - advanceAmount);
                   const allowFullOnline = formData.allowFullOnline;
@@ -3056,7 +3059,7 @@ const AddPropertyModal = ({
                                             }
                                             className="w-full sm:max-w-xs bg-zinc-950 border border-zinc-700 focus:border-sky-500 rounded-xl px-3 py-2.5 text-sm font-semibold text-white outline-none"
                                           >
-                                            {[10, 20, 25, 30, 50].map((pct) => {
+                                            {[30, 40, 50].map((pct) => {
                                               const amt = Math.round((previewPrice * pct) / 100);
                                               return (
                                                 <option key={pct} value={pct} className="bg-zinc-900 text-white">
