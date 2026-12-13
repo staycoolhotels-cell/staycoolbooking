@@ -95,7 +95,7 @@ const Step3_Payment = ({ bookingCart, filters, verificationData, onNext, onBack 
             .from('rooms')
             .select('id, name, room_type')
             .in('id', parsedRoomIds);
-          
+
           if (!error && data) {
             setSelectedRooms(data);
           }
@@ -118,7 +118,7 @@ const Step3_Payment = ({ bookingCart, filters, verificationData, onNext, onBack 
           .eq('host_id', property.host_id)
           .eq('is_active', true)
           .order('name');
-        
+
         if (!error && data) {
           setAmenities(data);
         }
@@ -186,7 +186,7 @@ const Step3_Payment = ({ bookingCart, filters, verificationData, onNext, onBack 
   const effectiveRooms = (bookingType === 'bulk' && !isEntireBuyout) ? roomCount : 1;
 
   const unitSummaryText = useMemo(() => {
-    const isEntire = isEntireBuyout || 
+    const isEntire = isEntireBuyout ||
       ((filters as any).selectedRoomType || '').toLowerCase().includes('entire resort') ||
       ((filters as any).selectedRoomType || '').toLowerCase().includes('entire apartment') ||
       (selectedRooms.length > 0 && selectedRooms.every(r => (r.room_type || '').toLowerCase().includes('entire resort') || (r.room_type || '').toLowerCase().includes('entire apartment')));
@@ -219,7 +219,7 @@ const Step3_Payment = ({ bookingCart, filters, verificationData, onNext, onBack 
     const start = new Date(filters.checkIn);
     const end = new Date(filters.checkOut);
     if (isNaN(start.getTime()) || isNaN(end.getTime())) return [];
-    
+
     const current = new Date(start.getTime());
     while (current < end) {
       dates.push(new Date(current));
@@ -263,18 +263,18 @@ const Step3_Payment = ({ bookingCart, filters, verificationData, onNext, onBack 
     if (weekdayDates.length === 0) return 0;
 
     if (bookingType === 'single') {
-        const selectedRoom = selectedRooms[0];
-        const roomType = selectedRoom ? selectedRoom.room_type : null;
-        return weekdayDates.reduce((sum, date) => sum + getRoomPriceForDate(roomType, date), 0);
+      const selectedRoom = selectedRooms[0];
+      const roomType = selectedRoom ? selectedRoom.room_type : null;
+      return weekdayDates.reduce((sum, date) => sum + getRoomPriceForDate(roomType, date), 0);
     } else {
-        if (selectedRooms.length > 0) {
-            return selectedRooms.reduce((roomSum, room) => {
-              const roomType = room.room_type;
-              return roomSum + weekdayDates.reduce((dateSum, date) => dateSum + getRoomPriceForDate(roomType, date), 0);
-            }, 0);
-        }
-        if (parsedRoomIds.length > 0) return 0;
-        return weekdayDates.reduce((sum, date) => sum + (getRoomPriceForDate(null, date) * effectiveRooms), 0);
+      if (selectedRooms.length > 0) {
+        return selectedRooms.reduce((roomSum, room) => {
+          const roomType = room.room_type;
+          return roomSum + weekdayDates.reduce((dateSum, date) => dateSum + getRoomPriceForDate(roomType, date), 0);
+        }, 0);
+      }
+      if (parsedRoomIds.length > 0) return 0;
+      return weekdayDates.reduce((sum, date) => sum + (getRoomPriceForDate(null, date) * effectiveRooms), 0);
     }
   }, [nightCount, bookingType, selectedRooms, pricePerNight, property?.room_type_prices, effectiveRooms, stayDates, parsedRoomIds]);
 
@@ -284,18 +284,18 @@ const Step3_Payment = ({ bookingCart, filters, verificationData, onNext, onBack 
     if (weekendDates.length === 0) return 0;
 
     if (bookingType === 'single') {
-        const selectedRoom = selectedRooms[0];
-        const roomType = selectedRoom ? selectedRoom.room_type : null;
-        return weekendDates.reduce((sum, date) => sum + getRoomPriceForDate(roomType, date), 0);
+      const selectedRoom = selectedRooms[0];
+      const roomType = selectedRoom ? selectedRoom.room_type : null;
+      return weekendDates.reduce((sum, date) => sum + getRoomPriceForDate(roomType, date), 0);
     } else {
-        if (selectedRooms.length > 0) {
-            return selectedRooms.reduce((roomSum, room) => {
-              const roomType = room.room_type;
-              return roomSum + weekendDates.reduce((dateSum, date) => dateSum + getRoomPriceForDate(roomType, date), 0);
-            }, 0);
-        }
-        if (parsedRoomIds.length > 0) return 0;
-        return weekendDates.reduce((sum, date) => sum + (getRoomPriceForDate(null, date) * effectiveRooms), 0);
+      if (selectedRooms.length > 0) {
+        return selectedRooms.reduce((roomSum, room) => {
+          const roomType = room.room_type;
+          return roomSum + weekendDates.reduce((dateSum, date) => dateSum + getRoomPriceForDate(roomType, date), 0);
+        }, 0);
+      }
+      if (parsedRoomIds.length > 0) return 0;
+      return weekendDates.reduce((sum, date) => sum + (getRoomPriceForDate(null, date) * effectiveRooms), 0);
     }
   }, [nightCount, bookingType, selectedRooms, pricePerNight, property?.room_type_prices, property?.room_type_weekend_prices, property?.weekend_price_per_night, effectiveRooms, stayDates, parsedRoomIds]);
 
@@ -344,7 +344,7 @@ const Step3_Payment = ({ bookingCart, filters, verificationData, onNext, onBack 
   const discountPercentage = discountResult.percentage;
 
   const discountedSubtotal = Math.max(0, baseTotal - discount);
-  
+
   const amenitiesTotal = amenities.reduce((sum, amenity) => {
     const count = selectedAmenities[amenity.id] || 0;
     return sum + ((amenity.price || 0) * count);
@@ -388,16 +388,16 @@ const Step3_Payment = ({ bookingCart, filters, verificationData, onNext, onBack 
     try {
       // 1. Create Booking (status = pending_payment)
       const selectedAmenitiesList = Object.entries(selectedAmenities)
-         .filter(([id, count]) => count > 0)
-         .map(([id, count]) => {
-            const amenity = amenities.find(a => a.id === id);
-            return {
-              id,
-              count,
-              price: amenity?.price || 0,
-              name: amenity?.name || '',
-            };
-         });
+        .filter(([id, count]) => count > 0)
+        .map(([id, count]) => {
+          const amenity = amenities.find(a => a.id === id);
+          return {
+            id,
+            count,
+            price: amenity?.price || 0,
+            name: amenity?.name || '',
+          };
+        });
 
       const bookingDetails = {
         propertyId: bookingCart[0].id,
@@ -577,7 +577,7 @@ const Step3_Payment = ({ bookingCart, filters, verificationData, onNext, onBack 
                 ))}
               </ul>
             </div>
-            
+
             <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/5 hover:bg-white/[0.05] transition-all group">
               <h3 className="text-xs font-black uppercase tracking-[0.2em] text-purple-400 mb-3 flex items-center gap-2">
                 <Icon name="ShieldCheckIcon" size={14} />
@@ -606,10 +606,10 @@ const Step3_Payment = ({ bookingCart, filters, verificationData, onNext, onBack 
                 <Icon name="CalendarDaysIcon" size={14} />
                 Cancellation Policy
               </h3>
-              <a 
-                href="/cancellation" 
-                target="_blank" 
-                rel="noopener noreferrer" 
+              <a
+                href="/cancellation"
+                target="_blank"
+                rel="noopener noreferrer"
                 className="text-[10px] font-bold text-sky-400 hover:text-sky-300 uppercase tracking-wider flex items-center gap-1 hover:underline"
               >
                 Full Policy <Icon name="ArrowTopRightOnSquareIcon" size={10} />
@@ -689,7 +689,7 @@ const Step3_Payment = ({ bookingCart, filters, verificationData, onNext, onBack 
                       <div className="flex items-center justify-between mt-auto pt-2 border-t border-white/5">
                         <span className="text-[9px] text-text-secondary uppercase tracking-wider font-semibold">Quantity</span>
                         <div className="flex items-center gap-2 bg-background rounded-lg border border-border-secondary p-0.5">
-                          <button 
+                          <button
                             type="button"
                             onClick={() => setSelectedAmenities(prev => {
                               const next = { ...prev };
@@ -703,9 +703,9 @@ const Step3_Payment = ({ bookingCart, filters, verificationData, onNext, onBack 
                             <Icon name="MinusIcon" size={10} />
                           </button>
                           <span className="w-3 text-center text-xs font-semibold">{selectedAmenities[amenity.id] || 0}</span>
-                          <button 
+                          <button
                             type="button"
-                            onClick={() => setSelectedAmenities(prev => ({ ...prev, [amenity.id]: (prev[amenity.id] || 0) + 1}))}
+                            onClick={() => setSelectedAmenities(prev => ({ ...prev, [amenity.id]: (prev[amenity.id] || 0) + 1 }))}
                             className="w-6 h-6 flex items-center justify-center rounded-md hover:bg-sky-500/10 hover:text-sky-400 transition-colors"
                           >
                             <Icon name="PlusIcon" size={10} />
@@ -714,10 +714,10 @@ const Step3_Payment = ({ bookingCart, filters, verificationData, onNext, onBack 
                       </div>
                     ) : (
                       <div className="flex items-center justify-between mt-auto pt-2 border-t border-white/5">
-                         <span className="text-[9px] text-text-secondary uppercase tracking-wider font-semibold">Include</span>
-                         <label className="relative inline-flex items-center cursor-pointer mb-0">
-                          <input 
-                            type="checkbox" 
+                        <span className="text-[9px] text-text-secondary uppercase tracking-wider font-semibold">Include</span>
+                        <label className="relative inline-flex items-center cursor-pointer mb-0">
+                          <input
+                            type="checkbox"
                             className="sr-only peer"
                             checked={!!selectedAmenities[amenity.id]}
                             onChange={(e) => setSelectedAmenities(prev => {
@@ -752,52 +752,53 @@ const Step3_Payment = ({ bookingCart, filters, verificationData, onNext, onBack 
               </div>
             </div>
 
-            <div className="p-4 space-y-3">
+            <div className={`p-4 grid grid-cols-1 ${allowFullOnline && allowPartialCod ? 'md:grid-cols-2' : ''} gap-3.5`}>
               {/* Option 1: Full Online Payment */}
               {allowFullOnline && (
                 <div
                   onClick={() => setSelectedPaymentOption('full_online')}
-                  className={`p-4 rounded-2xl border-2 cursor-pointer transition-all ${
+                  className={`p-4 rounded-2xl border-2 cursor-pointer transition-all flex flex-col justify-between gap-3 ${
                     selectedPaymentOption === 'full_online'
                       ? 'bg-emerald-500/10 border-emerald-500 shadow-[0_0_20px_rgba(16,185,129,0.12)]'
                       : 'bg-zinc-950/50 border-zinc-800 hover:border-zinc-700'
                   }`}
                 >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex items-start gap-3.5 min-w-0">
-                      <div className="relative p-2.5 rounded-xl bg-blue-500/15 border border-blue-500/30 text-blue-400 shrink-0 mt-0.5">
-                        <CreditCard className="w-6 h-6" />
+                  <div className="flex items-start justify-between gap-2.5">
+                    <div className="flex items-start gap-3 min-w-0">
+                      <div className="relative p-2.5 rounded-xl bg-blue-500/15 border border-blue-500/30 text-blue-400 shrink-0">
+                        <CreditCard className="w-5 h-5" />
                         <span className="absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow">
                           <CheckCircle2 className="w-3 h-3" />
                         </span>
                       </div>
                       <div className="min-w-0">
-                        <h4 className="text-base font-bold text-white">Full Online Payment</h4>
+                        <h4 className="text-sm sm:text-base font-bold text-white leading-snug">Full Online Payment</h4>
                         <p className="text-xs text-zinc-400 mt-0.5">
                           Pay the full booking amount securely online.
                         </p>
-                        <div className="mt-2 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-[11px] font-semibold text-emerald-300">
-                          <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-                          <span>100% Secure Payments</span>
-                        </div>
                       </div>
                     </div>
 
-                    <div className="flex flex-col items-end gap-2 shrink-0">
-                      <div className="flex items-center gap-2.5">
-                        <span className="text-xl font-black text-white">₹{total.toLocaleString('en-IN')}</span>
-                        <span
-                          className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${
-                            selectedPaymentOption === 'full_online' ? 'border-emerald-400' : 'border-zinc-600'
-                          }`}
-                        >
-                          {selectedPaymentOption === 'full_online' && (
-                            <span className="w-2.5 h-2.5 rounded-full bg-emerald-400" />
-                          )}
-                        </span>
-                      </div>
-                      <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-emerald-600 text-white text-xs font-bold shadow-sm">
-                        Pay Now <ArrowRight className="w-3.5 h-3.5" />
+                    <span
+                      className={`mt-0.5 w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${
+                        selectedPaymentOption === 'full_online' ? 'border-emerald-400' : 'border-zinc-600'
+                      }`}
+                    >
+                      {selectedPaymentOption === 'full_online' && (
+                        <span className="w-2.5 h-2.5 rounded-full bg-emerald-400" />
+                      )}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2 pt-3 border-t border-white/10">
+                    <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-[11px] font-semibold text-emerald-300">
+                      <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                      <span>100% Secure</span>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span className="text-lg font-black text-white">₹{total.toLocaleString('en-IN')}</span>
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-600 text-white text-[11px] font-bold shadow-sm">
+                        Pay Now <ArrowRight className="w-3 h-3" />
                       </span>
                     </div>
                   </div>
@@ -808,53 +809,30 @@ const Step3_Payment = ({ bookingCart, filters, verificationData, onNext, onBack 
               {allowPartialCod && (
                 <div
                   onClick={() => setSelectedPaymentOption('partial_cod')}
-                  className={`p-4 rounded-2xl border-2 cursor-pointer transition-all ${
+                  className={`p-4 rounded-2xl border-2 cursor-pointer transition-all flex flex-col justify-between gap-3 ${
                     selectedPaymentOption === 'partial_cod'
                       ? 'bg-amber-500/10 border-amber-500 shadow-[0_0_20px_rgba(245,158,11,0.12)]'
                       : 'bg-zinc-950/50 border-zinc-800 hover:border-zinc-700'
                   }`}
                 >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex items-start gap-3.5 min-w-0 flex-1">
-                      <div className="relative p-2.5 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-400 shrink-0 mt-0.5">
-                        <Wallet className="w-6 h-6" />
+                  <div className="flex items-start justify-between gap-2.5">
+                    <div className="flex items-start gap-3 min-w-0">
+                      <div className="relative p-2.5 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-400 shrink-0">
+                        <Wallet className="w-5 h-5" />
                         <span className="absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-zinc-900 border border-amber-400 text-amber-400 flex items-center justify-center">
                           <Clock className="w-2.5 h-2.5" />
                         </span>
                       </div>
-                      <div className="min-w-0 flex-1">
-                        <h4 className="text-base font-bold text-white">Partial Payment + COD</h4>
+                      <div className="min-w-0">
+                        <h4 className="text-sm sm:text-base font-bold text-white leading-snug">Partial Payment + COD</h4>
                         <p className="text-xs text-zinc-400 mt-0.5">
-                          Pay a small advance online and the remaining amount at the property.
+                          Pay a small advance online and the remaining at the property.
                         </p>
-
-                        <div className="mt-3 rounded-xl bg-amber-500/10 border border-amber-500/20 p-3 space-y-1.5 max-w-sm">
-                          <div className="flex items-center justify-between gap-4 text-xs">
-                            <span className="flex items-center gap-1.5 text-zinc-200 font-medium">
-                              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                              Pay Online Now ({advancePercentage}%)
-                            </span>
-                            <span className="font-bold text-white">₹{advanceAmount.toLocaleString('en-IN')}</span>
-                          </div>
-                          <div className="flex items-center justify-between gap-4 text-xs">
-                            <span className="flex items-center gap-1.5 text-zinc-200 font-medium">
-                              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                              Pay at Property ({100 - advancePercentage}%)
-                            </span>
-                            <span className="font-bold text-white">₹{remainingCodAmount.toLocaleString('en-IN')}</span>
-                          </div>
-                        </div>
-
-                        {selectedPaymentOption === 'partial_cod' && (
-                          <p className="mt-2 text-[11px] text-amber-300/90">
-                            Note: The ₹{advanceAmount.toLocaleString('en-IN')} online advance is non-refundable on guest cancellation, except in special cases.
-                          </p>
-                        )}
                       </div>
                     </div>
 
                     <span
-                      className={`mt-1 w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${
+                      className={`mt-0.5 w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${
                         selectedPaymentOption === 'partial_cod' ? 'border-amber-400' : 'border-zinc-600'
                       }`}
                     >
@@ -862,6 +840,31 @@ const Step3_Payment = ({ bookingCart, filters, verificationData, onNext, onBack 
                         <span className="w-2.5 h-2.5 rounded-full bg-amber-400" />
                       )}
                     </span>
+                  </div>
+
+                  <div className="space-y-2">
+                    <div className="rounded-xl bg-amber-500/10 border border-amber-500/20 p-2.5 space-y-1">
+                      <div className="flex items-center justify-between gap-2 text-xs">
+                        <span className="flex items-center gap-1.5 text-zinc-200 font-medium">
+                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                          Pay Online ({advancePercentage}%)
+                        </span>
+                        <span className="font-bold text-white">₹{advanceAmount.toLocaleString('en-IN')}</span>
+                      </div>
+                      <div className="flex items-center justify-between gap-2 text-xs">
+                        <span className="flex items-center gap-1.5 text-zinc-200 font-medium">
+                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                          Pay at Property ({100 - advancePercentage}%)
+                        </span>
+                        <span className="font-bold text-white">₹{remainingCodAmount.toLocaleString('en-IN')}</span>
+                      </div>
+                    </div>
+
+                    {selectedPaymentOption === 'partial_cod' && (
+                      <p className="text-[11px] text-amber-300/90 leading-snug">
+                        Note: ₹{advanceAmount.toLocaleString('en-IN')} advance is non-refundable on guest cancellation, except in special cases.
+                      </p>
+                    )}
                   </div>
                 </div>
               )}
@@ -1010,10 +1013,10 @@ const Step3_Payment = ({ bookingCart, filters, verificationData, onNext, onBack 
                 <Icon name="ShieldCheckIcon" size={13} className="text-rose-400" />
                 Cancellation Policy
               </span>
-              <a 
-                href="/cancellation" 
-                target="_blank" 
-                rel="noopener noreferrer" 
+              <a
+                href="/cancellation"
+                target="_blank"
+                rel="noopener noreferrer"
                 className="text-[10px] font-semibold text-sky-400 hover:underline flex items-center gap-0.5"
               >
                 Details <Icon name="ArrowTopRightOnSquareIcon" size={9} />
