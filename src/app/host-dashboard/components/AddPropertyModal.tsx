@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Property } from '@/lib/types';
 import { AMENITIES, CATEGORIZED_AMENITIES, AmenityItem } from '@/lib/amenities';
-import { Plus, X, Check, Rocket, ChevronRight, ChevronLeft, Home, Sparkles, Layers, Users, User, Bed, Building2, CheckCircle, Bath, Clock, AlertCircle, ChevronDown, Palmtree, Tent, LayoutGrid, Castle, Trees, Building, BadgePercent, DollarSign, ListPlus, IndianRupee, Maximize2, Eye } from 'lucide-react';
+import { Plus, X, Check, Rocket, ChevronRight, ChevronLeft, Home, Sparkles, Layers, Users, User, Bed, Building2, CheckCircle, Bath, Clock, AlertCircle, ChevronDown, Palmtree, Tent, LayoutGrid, Castle, Trees, Building, BadgePercent, DollarSign, ListPlus, IndianRupee, Maximize2, Eye, CreditCard, ShieldCheck, Wallet, MapPin, Star } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { supabase } from '@/lib/supabaseClient'; // Import supabase client
 import { NumberInput } from '@/components/ui/number-input';
@@ -100,6 +100,8 @@ export interface FormData {
   longitude?: number;
   bulkBookingDiscount: number | string;
   newListingPromotion: boolean;
+  paymentOption: 'full_online' | 'partial_cod' | 'pay_at_property';
+  advancePercentage: number;
 }
 
 const PROPERTY_ROOM_TYPES: Record<string, string[]> = {
@@ -178,6 +180,8 @@ const AddPropertyModal = ({
     longitude: undefined,
     bulkBookingDiscount: 10, // Default 10%
     newListingPromotion: true,
+    paymentOption: 'partial_cod',
+    advancePercentage: 25,
   });
   const [newCustomAmenity, setNewCustomAmenity] = useState('');
   const [disabledFields, setDisabledFields] = useState<Record<string, boolean>>({
@@ -429,6 +433,8 @@ const AddPropertyModal = ({
         longitude: propertyToEdit.longitude,
         bulkBookingDiscount: (['Home Stay', 'Villa'].includes(propertyToEdit.tier || '') || initialRoomTypes.includes('Entire Resort') || initialRoomTypes.includes('Entire Apartment')) ? 0 : (propertyToEdit.bulk_booking_discount !== undefined && propertyToEdit.bulk_booking_discount !== null ? propertyToEdit.bulk_booking_discount : 10),
         newListingPromotion: Boolean((propertyToEdit.room_type_amenities as any)?._discounts?.newListingPromotion?.enabled),
+        paymentOption: ((propertyToEdit.room_type_amenities as any)?._paymentOptions?.paymentOption as 'full_online' | 'partial_cod' | 'pay_at_property') || 'partial_cod',
+        advancePercentage: Number((propertyToEdit.room_type_amenities as any)?._paymentOptions?.advancePercentage) || 25,
       });
       setDisabledFields({
         name: false,
@@ -498,6 +504,8 @@ const AddPropertyModal = ({
         longitude: undefined,
         bulkBookingDiscount: 10,
         newListingPromotion: true,
+        paymentOption: 'partial_cod',
+        advancePercentage: 25,
       });
       setIsBulkDiscountEnabled(true);
       lastNonZeroDiscount.current = 10;
@@ -797,7 +805,7 @@ const AddPropertyModal = ({
     "Room Amenities",
     "Policies",
     "Uploads",
-    "Pricing"
+    "Pricing & Payment"
   ];
 
   const nextStep = () => {
@@ -2832,6 +2840,352 @@ const AddPropertyModal = ({
                     </button>
                   </div>
                 </div>
+
+                {/* Payment Options & Live Guest Preview */}
+                {(() => {
+                  const roomPricesList = formData.roomTypes
+                    .map((rt) => parseFloat(String(formData.roomTypePrices[rt])) || 0)
+                    .filter((p) => p > 0);
+                  const enteredPrice =
+                    roomPricesList.length > 0
+                      ? Math.min(...roomPricesList)
+                      : parseFloat(String(formData.price)) || 0;
+                  const isExamplePrice = enteredPrice <= 0;
+                  const previewPrice = isExamplePrice ? 2000 : enteredPrice;
+                  const advancePct = formData.advancePercentage || 25;
+                  const advanceAmount = Math.round((previewPrice * advancePct) / 100);
+                  const remainingAmount = Math.max(0, previewPrice - advanceAmount);
+                  const paymentOption = formData.paymentOption || 'partial_cod';
+                  const previewLocation =
+                    formData.city && formData.state
+                      ? `${formData.city}, ${formData.state}`
+                      : formData.location || 'City, State';
+
+                  return (
+                    <div className="pt-2 border-t border-zinc-800/80">
+                      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                        {/* Left Column: Payment Options */}
+                        <div className="lg:col-span-7 space-y-4">
+                          <div className="bg-zinc-900/50 border border-zinc-800 rounded-2xl md:rounded-3xl p-4 md:p-6 space-y-4">
+                            <div>
+                              <div className="flex items-center gap-2.5 mb-1">
+                                <div className="p-1.5 bg-sky-500/10 rounded-lg border border-sky-500/20">
+                                  <CreditCard className="w-4 h-4 text-sky-400" />
+                                </div>
+                                <h4 className="text-base md:text-lg font-bold text-white">Payment Options</h4>
+                              </div>
+                              <p className="text-xs text-zinc-400">
+                                Choose how you want to receive payments for this property.
+                              </p>
+                            </div>
+
+                            <div className="space-y-3">
+                              {/* Option 1: Full Amount (Online) */}
+                              <div
+                                onClick={() => setFormData((prev) => ({ ...prev, paymentOption: 'full_online' }))}
+                                className={`p-3.5 md:p-4 rounded-2xl border cursor-pointer transition-all ${
+                                  paymentOption === 'full_online'
+                                    ? 'bg-sky-500/10 border-sky-500 ring-1 ring-sky-500/40'
+                                    : 'bg-zinc-950/40 border-zinc-800 hover:border-zinc-700'
+                                }`}
+                              >
+                                <div className="flex items-start gap-3">
+                                  <span
+                                    className={`mt-0.5 w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 ${
+                                      paymentOption === 'full_online' ? 'border-sky-400' : 'border-zinc-600'
+                                    }`}
+                                  >
+                                    {paymentOption === 'full_online' && (
+                                      <span className="w-2 h-2 rounded-full bg-sky-400" />
+                                    )}
+                                  </span>
+                                  <div className="p-2 rounded-xl bg-zinc-900 border border-zinc-800 text-sky-400 shrink-0">
+                                    <CreditCard className="w-4 h-4" />
+                                  </div>
+                                  <div className="min-w-0">
+                                    <p className="text-sm font-bold text-white">Full Amount (Online)</p>
+                                    <p className="text-xs text-zinc-400 mt-0.5">
+                                      Guest pays the complete booking amount online.
+                                    </p>
+                                  </div>
+                                </div>
+                              </div>
+
+                              {/* Option 2: Partial COD (Recommended) */}
+                              <div
+                                onClick={() => setFormData((prev) => ({ ...prev, paymentOption: 'partial_cod' }))}
+                                className={`p-3.5 md:p-4 rounded-2xl border cursor-pointer transition-all ${
+                                  paymentOption === 'partial_cod'
+                                    ? 'bg-sky-500/10 border-sky-500 ring-1 ring-sky-500/40'
+                                    : 'bg-zinc-950/40 border-zinc-800 hover:border-zinc-700'
+                                }`}
+                              >
+                                <div className="flex items-start gap-3">
+                                  <span
+                                    className={`mt-0.5 w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 ${
+                                      paymentOption === 'partial_cod' ? 'border-sky-400' : 'border-zinc-600'
+                                    }`}
+                                  >
+                                    {paymentOption === 'partial_cod' && (
+                                      <span className="w-2 h-2 rounded-full bg-sky-400" />
+                                    )}
+                                  </span>
+                                  <div className="p-2 rounded-xl bg-zinc-900 border border-zinc-800 text-sky-400 shrink-0">
+                                    <Wallet className="w-4 h-4" />
+                                  </div>
+                                  <div className="flex-1 min-w-0">
+                                    <div className="flex items-center flex-wrap gap-2">
+                                      <p className="text-sm font-bold text-white">Partial COD</p>
+                                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                                        Recommended
+                                      </span>
+                                    </div>
+                                    <p className="text-xs text-zinc-400 mt-0.5">
+                                      Guest pays a part online and the remaining at the property.
+                                    </p>
+
+                                    {paymentOption === 'partial_cod' && (
+                                      <div
+                                        onClick={(e) => e.stopPropagation()}
+                                        className="mt-4 pt-3.5 border-t border-sky-500/20 grid grid-cols-1 sm:grid-cols-2 gap-3"
+                                      >
+                                        <div>
+                                          <label className="block text-xs font-semibold text-zinc-300 mb-1.5">
+                                            Advance Payment
+                                          </label>
+                                          <select
+                                            value={advancePct}
+                                            onChange={(e) =>
+                                              setFormData((prev) => ({
+                                                ...prev,
+                                                advancePercentage: Number(e.target.value),
+                                              }))
+                                            }
+                                            className="w-full bg-zinc-950 border border-zinc-700 focus:border-sky-500 rounded-xl px-3 py-2.5 text-sm font-semibold text-white outline-none"
+                                          >
+                                            {[10, 20, 25, 30, 50].map((pct) => {
+                                              const amt = Math.round((previewPrice * pct) / 100);
+                                              return (
+                                                <option key={pct} value={pct} className="bg-zinc-900 text-white">
+                                                  {pct}% (₹{amt.toLocaleString('en-IN')})
+                                                </option>
+                                              );
+                                            })}
+                                          </select>
+                                        </div>
+
+                                        <div className="bg-zinc-950/70 border border-sky-500/20 rounded-xl p-3">
+                                          <p className="text-[11px] font-bold text-zinc-200 mb-1.5">
+                                            Refund Policy for Advance Payment
+                                          </p>
+                                          <div className="flex items-start gap-2">
+                                            <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                                            <div className="text-[11px] leading-relaxed text-zinc-400">
+                                              <p className="font-semibold text-zinc-200">
+                                                Advance amount is non-refundable.
+                                              </p>
+                                              <p className="mt-0.5">
+                                                If the guest cancels, ₹{advanceAmount.toLocaleString('en-IN')} advance will not be refunded, except in special cases (host cancellation, property issue).
+                                              </p>
+                                            </div>
+                                          </div>
+                                        </div>
+                                      </div>
+                                    )}
+                                  </div>
+                                </div>
+                              </div>
+
+                              {/* Option 3: Pay at Property */}
+                              <div
+                                onClick={() => setFormData((prev) => ({ ...prev, paymentOption: 'pay_at_property' }))}
+                                className={`p-3.5 md:p-4 rounded-2xl border cursor-pointer transition-all ${
+                                  paymentOption === 'pay_at_property'
+                                    ? 'bg-sky-500/10 border-sky-500 ring-1 ring-sky-500/40'
+                                    : 'bg-zinc-950/40 border-zinc-800 hover:border-zinc-700'
+                                }`}
+                              >
+                                <div className="flex items-start gap-3">
+                                  <span
+                                    className={`mt-0.5 w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 ${
+                                      paymentOption === 'pay_at_property' ? 'border-sky-400' : 'border-zinc-600'
+                                    }`}
+                                  >
+                                    {paymentOption === 'pay_at_property' && (
+                                      <span className="w-2 h-2 rounded-full bg-sky-400" />
+                                    )}
+                                  </span>
+                                  <div className="p-2 rounded-xl bg-zinc-900 border border-zinc-800 text-sky-400 shrink-0">
+                                    <Home className="w-4 h-4" />
+                                  </div>
+                                  <div className="min-w-0">
+                                    <p className="text-sm font-bold text-white">Pay at Property</p>
+                                    <p className="text-xs text-zinc-400 mt-0.5">
+                                      Guest pays the full amount when they check-in.
+                                    </p>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Partial COD Refund Policy Details */}
+                          {paymentOption === 'partial_cod' && (
+                            <div className="bg-zinc-900/50 border border-zinc-800 rounded-2xl md:rounded-3xl p-4 md:p-5 space-y-3">
+                              <div className="flex items-center gap-2.5">
+                                <ShieldCheck className="w-4 h-4 text-sky-400 shrink-0" />
+                                <div>
+                                  <h5 className="text-sm font-bold text-white">Partial COD Refund Policy Details</h5>
+                                  <p className="text-xs text-zinc-400">
+                                    Please review the policy that will be shown to guests
+                                  </p>
+                                </div>
+                              </div>
+                              <div className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-3.5 flex items-start gap-3">
+                                <AlertCircle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                                <div className="text-xs">
+                                  <p className="font-bold text-amber-300">Non-refundable advance payment</p>
+                                  <p className="text-amber-200/80 mt-0.5">
+                                    The advance amount paid online will not be refunded if the guest cancels.
+                                  </p>
+                                </div>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Right Column: How It Looks for Guests Live Preview */}
+                        <div className="lg:col-span-5 bg-zinc-900/60 border border-zinc-800 rounded-2xl md:rounded-3xl overflow-hidden">
+                          <div className="px-4 py-3 bg-sky-950/60 border-b border-sky-500/20 flex items-center justify-between">
+                            <div className="flex items-center gap-2">
+                              <Eye className="w-4 h-4 text-sky-400" />
+                              <span className="text-sm font-bold text-white">How It Looks for Guests</span>
+                            </div>
+                            {isExamplePrice && (
+                              <span className="text-[10px] font-medium text-sky-300 bg-sky-500/10 px-2 py-0.5 rounded-full border border-sky-500/20">
+                                Sample ₹2,000
+                              </span>
+                            )}
+                          </div>
+
+                          <div className="p-4 space-y-3.5">
+                            {/* Property Preview Mini-Card */}
+                            <div className="flex items-center gap-3 p-3 bg-zinc-950/60 border border-zinc-800 rounded-2xl">
+                              <div className="w-16 h-16 rounded-xl bg-zinc-800 overflow-hidden shrink-0 flex items-center justify-center border border-zinc-700">
+                                {photoPreviews[0] ? (
+                                  <img
+                                    src={photoPreviews[0]}
+                                    alt={formData.name || 'Property preview'}
+                                    className="w-full h-full object-cover"
+                                  />
+                                ) : (
+                                  <Home className="w-6 h-6 text-zinc-500" />
+                                )}
+                              </div>
+                              <div className="min-w-0 flex-1">
+                                <p className="text-sm font-bold text-white truncate">
+                                  {formData.name || 'Your Property Name'}
+                                </p>
+                                <p className="text-[11px] text-zinc-400 flex items-center gap-1 truncate mt-0.5">
+                                  <MapPin className="w-3 h-3 text-sky-400 shrink-0" />
+                                  <span className="truncate">{previewLocation}</span>
+                                </p>
+                                <p className="text-[11px] text-amber-400 flex items-center gap-1 mt-0.5">
+                                  <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
+                                  <span>{propertyToEdit?.rating ? `${propertyToEdit.rating} (${propertyToEdit.reviews_count || 0} reviews)` : 'New Listing'}</span>
+                                </p>
+                                <p className="text-sm font-black text-white mt-1">
+                                  ₹{previewPrice.toLocaleString('en-IN')}{' '}
+                                  <span className="text-[11px] font-normal text-zinc-400">/ night</span>
+                                </p>
+                              </div>
+                            </div>
+
+                            {/* Payment Summary Preview */}
+                            <div className="p-3.5 bg-zinc-950/60 border border-zinc-800 rounded-2xl space-y-2.5">
+                              <div className="flex items-center gap-2">
+                                <CreditCard className="w-4 h-4 text-sky-400" />
+                                <h6 className="text-xs font-bold uppercase tracking-wider text-white">
+                                  Payment Summary
+                                </h6>
+                              </div>
+
+                              <div className="space-y-1.5 text-xs">
+                                <div className="flex justify-between text-zinc-300">
+                                  <span>Total Booking Amount</span>
+                                  <span className="font-bold text-white">₹{previewPrice.toLocaleString('en-IN')}</span>
+                                </div>
+
+                                {paymentOption === 'partial_cod' && (
+                                  <>
+                                    <div className="flex justify-between text-sky-400 font-semibold">
+                                      <span>Pay Online ({advancePct}%)</span>
+                                      <span>₹{advanceAmount.toLocaleString('en-IN')}</span>
+                                    </div>
+                                    <div className="flex justify-between text-zinc-300">
+                                      <span>Pay at Property ({100 - advancePct}%)</span>
+                                      <span className="font-bold text-white">₹{remainingAmount.toLocaleString('en-IN')}</span>
+                                    </div>
+                                  </>
+                                )}
+
+                                {paymentOption === 'full_online' && (
+                                  <div className="flex justify-between text-sky-400 font-semibold">
+                                    <span>Pay Online (100%)</span>
+                                    <span>₹{previewPrice.toLocaleString('en-IN')}</span>
+                                  </div>
+                                )}
+
+                                {paymentOption === 'pay_at_property' && (
+                                  <div className="flex justify-between text-emerald-400 font-semibold">
+                                    <span>Pay at Property (100%)</span>
+                                    <span>₹{previewPrice.toLocaleString('en-IN')}</span>
+                                  </div>
+                                )}
+                              </div>
+
+                              {paymentOption === 'partial_cod' && (
+                                <div className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-2.5 flex items-start gap-2">
+                                  <ShieldCheck className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                                  <div className="text-[11px] leading-snug">
+                                    <p className="font-bold text-amber-300">Advance Payment is Non-Refundable</p>
+                                    <p className="text-amber-200/80 mt-0.5">
+                                      If you cancel, ₹{advanceAmount.toLocaleString('en-IN')} advance will not be refunded, except in special cases.
+                                    </p>
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+
+                            {/* Cancellation Policy Preview */}
+                            <div className="p-3.5 bg-zinc-950/60 border border-zinc-800 rounded-2xl space-y-1.5">
+                              <div className="flex items-center gap-2">
+                                <CheckCircle className="w-4 h-4 text-emerald-400 shrink-0" />
+                                <h6 className="text-xs font-bold uppercase tracking-wider text-white">
+                                  Cancellation Policy
+                                </h6>
+                              </div>
+                              <div>
+                                <span className="inline-block text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                                  {formData.cancellationPolicy === 'Tiered' ? 'Tiered Cancellation' : 'Standard Cancellation'}
+                                </span>
+                              </div>
+                              <p className="text-sm font-black text-emerald-400">
+                                {formData.cancellationPolicy === 'Tiered' ? 'Up to 100% Refund' : '70% Refund'}
+                              </p>
+                              <p className="text-[11px] text-zinc-400 leading-relaxed">
+                                {formData.cancellationPolicy === 'Tiered'
+                                  ? '10+ days before check-in: 100% refund, 5–9 days: 70%, 2–4 days: 50%, <2 days: 30%'
+                                  : 'Cancel before check-in for a 70% refund (100% with Free Cancellation Protection)'}
+                                {paymentOption === 'partial_cod' ? ' (excluding the non-refundable advance).' : '.'}
+                              </p>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })()}
 
                 <div className="p-4 md:p-6 bg-brand-default/5 border border-brand-default/10 rounded-2xl md:rounded-3xl flex gap-4">
                   <div className="p-2 bg-brand-default/10 rounded-xl h-fit">

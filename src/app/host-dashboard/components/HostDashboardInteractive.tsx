@@ -1048,6 +1048,13 @@ const HostDashboardInteractive = ({
                   : null,
               },
             },
+            _paymentOptions: {
+              paymentOption: formData.paymentOption || 'partial_cod',
+              advancePercentage:
+                (formData.paymentOption || 'partial_cod') === 'partial_cod'
+                  ? Number(formData.advancePercentage) || 25
+                  : 0,
+            },
           },
           room_type_counts: finalRoomTypeCounts,
           room_type_prices: finalRoomTypePrices,
@@ -1143,6 +1150,13 @@ const HostDashboardInteractive = ({
                   maxBookings: 3,
                   activatedAt: formData.newListingPromotion ? new Date().toISOString() : null,
                 },
+              },
+              _paymentOptions: {
+                paymentOption: formData.paymentOption || 'partial_cod',
+                advancePercentage:
+                  (formData.paymentOption || 'partial_cod') === 'partial_cod'
+                    ? Number(formData.advancePercentage) || 25
+                    : 0,
               },
             },
             room_type_counts: finalRoomTypeCounts,
