@@ -35,3 +35,7 @@ jest-test-results.json
 
 # Optional: if using TurboRepo or monorepo
 turbo/
+
+# Local database backups (contain sensitive user/KYC data)
+backups/
+*.sql.bak

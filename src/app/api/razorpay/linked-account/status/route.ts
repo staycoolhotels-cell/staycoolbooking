@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase-server';
 import { razorpay } from '@/lib/razorpay';
+import { decryptFields, HOST_KYC_ENCRYPTED_FIELDS } from '@/lib/encryption';
 
 /**
  * GET /api/razorpay/linked-account/status
@@ -41,17 +42,19 @@ export async function GET(req: Request) {
             });
         }
 
-        if (!kyc.razorpay_account_id) {
+        const decryptedKyc = decryptFields(kyc, HOST_KYC_ENCRYPTED_FIELDS);
+
+        if (!decryptedKyc.razorpay_account_id) {
             return NextResponse.json({
                 kyc_status: 'pending',
                 message: 'No Razorpay account created yet.',
-                legal_business_name: kyc.legal_business_name,
-                email: kyc.email,
-                phone: kyc.phone,
-                pan_number: kyc.pan_number,
-                bank_account_number: kyc.bank_account_number,
-                bank_ifsc: kyc.bank_ifsc,
-                bank_beneficiary_name: kyc.bank_beneficiary_name,
+                legal_business_name: decryptedKyc.legal_business_name,
+                email: decryptedKyc.email,
+                phone: decryptedKyc.phone,
+                pan_number: decryptedKyc.pan_number,
+                bank_account_number: decryptedKyc.bank_account_number,
+                bank_ifsc: decryptedKyc.bank_ifsc,
+                bank_beneficiary_name: decryptedKyc.bank_beneficiary_name,
             });
         }
 
@@ -128,15 +131,15 @@ export async function GET(req: Request) {
         }
 
         return NextResponse.json({
-            razorpay_account_id: kyc.razorpay_account_id,
+            razorpay_account_id: decryptedKyc.razorpay_account_id,
             kyc_status: liveStatus,
-            legal_business_name: kyc.legal_business_name,
-            email: kyc.email,
-            phone: kyc.phone,
-            pan_number: kyc.pan_number,
-            bank_account_number: kyc.bank_account_number,
-            bank_ifsc: kyc.bank_ifsc,
-            bank_beneficiary_name: kyc.bank_beneficiary_name,
+            legal_business_name: decryptedKyc.legal_business_name,
+            email: decryptedKyc.email,
+            phone: decryptedKyc.phone,
+            pan_number: decryptedKyc.pan_number,
+            bank_account_number: decryptedKyc.bank_account_number,
+            bank_ifsc: decryptedKyc.bank_ifsc,
+            bank_beneficiary_name: decryptedKyc.bank_beneficiary_name,
         });
 
     } catch (error: any) {

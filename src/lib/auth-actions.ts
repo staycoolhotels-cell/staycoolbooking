@@ -12,8 +12,27 @@ import { logActivity } from './activity-actions';
 
 
 import { sendMsg91OTP, verifyMsg91OTP } from './msg91';
+import { checkRateLimit } from './rate-limiter';
 
 import crypto from 'crypto';
+
+async function enforceAuthRateLimit(action: string, identifier?: string): Promise<string | null> {
+  try {
+    const headersList = await headers();
+    const forwardedFor = headersList.get('x-forwarded-for');
+    const ip = forwardedFor
+      ? forwardedFor.split(',')[0].trim()
+      : (headersList.get('x-real-ip') || headersList.get('cf-connecting-ip') || '127.0.0.1');
+    const key = identifier ? `${action}:${ip}:${identifier}` : `${action}:${ip}`;
+    const result = await checkRateLimit(key, 'auth');
+    if (!result.success) {
+      return `Too many attempts. Please try again in ${result.retryAfter} seconds.`;
+    }
+  } catch {
+    // Fail open if headers are unavailable
+  }
+  return null;
+}
 
 
 
@@ -134,6 +153,9 @@ export async function signUpUser(_prevState: string | undefined, formData: FormD
     return 'All fields are required.';
 
   }
+
+  const rateLimitErr = await enforceAuthRateLimit('signup', email.toLowerCase().trim());
+  if (rateLimitErr) return rateLimitErr;
 
 
 
@@ -483,6 +505,9 @@ export async function login(_prevState: string | undefined, formData: FormData) 
     return 'Email and password are required.';
   }
 
+  const rateLimitErr = await enforceAuthRateLimit('login', email.toLowerCase().trim());
+  if (rateLimitErr) return rateLimitErr;
+
   // 1. SELF-HEAL: Only if .env credentials match
   const adminEmail = process.env.ADMIN_EMAIL;
   if (adminEmail && email.toLowerCase().trim() === adminEmail.toLowerCase().trim()) {
@@ -492,73 +517,14 @@ export async function login(_prevState: string | undefined, formData: FormData) 
 
   // Attempt login for ALL users (admin, host, guest) via Supabase
   const supabase = await createSupabaseServerClient();
-  let { data, error } = await supabase.auth.signInWithPassword({
+  const { data, error } = await supabase.auth.signInWithPassword({
     email,
     password,
   });
 
   if (error) {
     console.error('Login Error:', error.message);
-
-    // ── SELF-HEAL: DB user exists but Supabase Auth failed ──
-    // Handles: OTP-only signups (no password set), manually inserted DB records,
-    // or any case where auth account is out of sync with public.users.
-    const supabaseAdminHeal = await createSupabaseAdminClient();
-    const { data: dbUser } = await supabaseAdminHeal
-      .from('users')
-      .select('id, role, status, name, email')
-      .eq('email', email.toLowerCase().trim())
-      .maybeSingle();
-
-    if (dbUser?.id) {
-      console.log(`⚠️ SELF-HEAL: User exists in DB but auth failed for ${email}. Auto-fixing...`);
-      try {
-        // Step 1: Try updating password on existing auth user
-        const { error: updateErr } = await supabaseAdminHeal.auth.admin.updateUserById(dbUser.id, {
-          password,
-          email_confirm: true,
-          user_metadata: {
-            role: dbUser.role || 'guest',
-            status: dbUser.status || 'active',
-            name: dbUser.name || '',
-          },
-        });
-
-        if (updateErr) {
-          // Step 2: Auth record doesn't exist at all — create it fresh
-          console.log('⚠️ No auth user by ID, creating fresh...');
-          const { error: createErr } = await supabaseAdminHeal.auth.admin.createUser({
-            email: dbUser.email || email,
-            password,
-            email_confirm: true,
-            user_metadata: {
-              role: dbUser.role || 'guest',
-              status: dbUser.status || 'active',
-              name: dbUser.name || '',
-            },
-          });
-          if (createErr) {
-            console.error('❌ Self-heal create failed:', createErr.message);
-            return 'Unable to sign in. Please use "Forgot Password" to reset your password.';
-          }
-        }
-
-        // Step 3: Retry login with healed auth account
-        const retryResult = await supabase.auth.signInWithPassword({ email, password });
-        if (retryResult.error || !retryResult.data?.user) {
-          console.error('❌ Self-heal retry failed:', retryResult.error?.message);
-          return 'Invalid credentials';
-        }
-        console.log('✅ SELF-HEAL LOGIN SUCCESS for:', email);
-        data = retryResult.data;
-        error = null as any;
-      } catch (healEx) {
-        console.error('❌ Self-heal exception:', healEx);
-        return 'Invalid credentials';
-      }
-    } else {
-      return 'Invalid credentials';
-    }
+    return 'Invalid credentials';
   }
 
   if (!data?.user) {
@@ -790,6 +756,9 @@ export async function signInWithMobile(_prevState: string | undefined, formData:
 
   }
 
+  const rateLimitErr = await enforceAuthRateLimit('mobile_otp_send', phone.replace(/\D/g, ''));
+  if (rateLimitErr) return rateLimitErr;
+
 
 
   // Check if it is Sign Up or Sign In flow
@@ -797,6 +766,7 @@ export async function signInWithMobile(_prevState: string | undefined, formData:
   const isSignUp = formData.has('fullName') || formData.has('name') || formData.has('role') || formData.get('flow') === 'signup';
 
   const cleanPhone = phone.replace(/\D/g, '');
+  const safePhone = phone.trim().replace(/[^0-9+]/g, '');
 
   const last10Digits = cleanPhone.length >= 10 ? cleanPhone.slice(-10) : cleanPhone;
 
@@ -806,13 +776,13 @@ export async function signInWithMobile(_prevState: string | undefined, formData:
 
   let query = supabaseAdmin.from('users').select('id');
 
-  if (last10Digits) {
+  if (last10Digits && safePhone) {
 
-    query = query.or(`phone.eq.${phone.trim()},phone.like.%${last10Digits}`);
+    query = query.or(`phone.eq.${safePhone},phone.like.%${last10Digits}`);
 
   } else {
 
-    query = query.eq('phone', phone.trim());
+    query = query.eq('phone', safePhone || phone.trim());
 
   }
 
@@ -846,7 +816,7 @@ export async function signInWithMobile(_prevState: string | undefined, formData:
 
   // MOCK OTP Mode: Allow testing with any phone number using '123456'
 
-  if (process.env.MOCK_OTP === 'true') {
+  if (process.env.NODE_ENV !== 'production' && process.env.MOCK_OTP === 'true') {
 
     console.log(`[MOCK OTP] MOCK OTP '123456' generated for ${phone}`);
 
@@ -856,9 +826,9 @@ export async function signInWithMobile(_prevState: string | undefined, formData:
 
 
 
-  // DEVELOPMENT BYPASS: Allow testing without a working SMS provider
+  // DEVELOPMENT BYPASS: Allow testing without a working SMS provider (never in production)
 
-  if (phone === '+911111111111' || phone === '1111111111') {
+  if (process.env.NODE_ENV !== 'production' && (phone === '+911111111111' || phone === '1111111111')) {
 
     console.log('--- DEVELOPMENT BYPASS TRIGGERED for signInWithMobile ---');
 
@@ -932,11 +902,15 @@ export async function verifyMobileOtp(_prevState: string | undefined, formData: 
 
   }
 
+  const rateLimitErr = await enforceAuthRateLimit('mobile_otp_verify', phone.replace(/\D/g, ''));
+  if (rateLimitErr) return rateLimitErr;
+
 
 
   // Pre-verification checks to ensure unique account creation and prevent unrecognized login
 
   const cleanPhone = phone.replace(/\D/g, '');
+  const safePhone = phone.trim().replace(/[^0-9+]/g, '');
 
   const last10Digits = cleanPhone.length >= 10 ? cleanPhone.slice(-10) : cleanPhone;
 
@@ -946,13 +920,13 @@ export async function verifyMobileOtp(_prevState: string | undefined, formData: 
 
   let query = supabaseAdmin.from('users').select('id');
 
-  if (last10Digits) {
+  if (last10Digits && safePhone) {
 
-    query = query.or(`phone.eq.${phone.trim()},phone.like.%${last10Digits}`);
+    query = query.or(`phone.eq.${safePhone},phone.like.%${last10Digits}`);
 
   } else {
 
-    query = query.eq('phone', phone.trim());
+    query = query.eq('phone', safePhone || phone.trim());
 
   }
 
@@ -1063,11 +1037,13 @@ export async function verifyMobileOtp(_prevState: string | undefined, formData: 
 
   // MSG91 INTEGRATION / MOCK OTP:
 
-  if (process.env.MSG91_AUTH_KEY || process.env.MOCK_OTP === 'true') {
+  const isMockOtpEnabled = process.env.NODE_ENV !== 'production' && process.env.MOCK_OTP === 'true';
+
+  if (process.env.MSG91_AUTH_KEY || isMockOtpEnabled) {
 
     let verified = false;
 
-    if (process.env.MOCK_OTP === 'true' && token === '123456') {
+    if (isMockOtpEnabled && token === '123456') {
 
       verified = true;
 
@@ -1763,22 +1739,25 @@ export async function sendPasswordResetEmail(_prevState: string | undefined, for
 
   }
 
-
+  const rateLimitErr = await enforceAuthRateLimit('password_reset', email.toLowerCase().trim());
+  if (rateLimitErr) return JSON.stringify({ error: rateLimitErr });
 
   const supabase = await createSupabaseServerClient();
 
-  const headersList = await headers();
-  const origin = headersList.get('origin');
-  const referer = headersList.get('referer');
-  let siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
-
-  if (origin) {
-    siteUrl = origin;
-  } else if (referer) {
-    try {
-      siteUrl = new URL(referer).origin;
-    } catch (e) {
-      // fallback
+  let siteUrl = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, '') || '';
+  if (!siteUrl) {
+    const headersList = await headers();
+    const origin = headersList.get('origin');
+    const referer = headersList.get('referer');
+    siteUrl = 'http://localhost:3000';
+    if (origin) {
+      siteUrl = origin;
+    } else if (referer) {
+      try {
+        siteUrl = new URL(referer).origin;
+      } catch {
+        // fallback
+      }
     }
   }
 

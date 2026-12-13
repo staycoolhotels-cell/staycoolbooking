@@ -6,7 +6,12 @@ import { createServiceClient } from './supabase-server';
  * Fetches all messages for a specific user (as sender or receiver)
  * using the service role to bypass RLS join restrictions.
  */
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export async function getUserMessages(userId: string) {
+  if (!UUID_REGEX.test(userId)) {
+    return [];
+  }
   const supabase = createServiceClient();
   const { data, error } = await supabase
     .from('messages')

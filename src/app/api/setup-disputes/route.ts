@@ -1,7 +1,11 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
+import { requireInternalAdminAccess } from '@/lib/api-auth';
 
 export async function GET() {
+    const authError = await requireInternalAdminAccess();
+    if (authError) return authError;
+
     try {
         const supabaseAdmin = createClient(
             process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -19,7 +23,7 @@ export async function GET() {
                 RETURNS void LANGUAGE plpgsql SECURITY DEFINER
                 AS $$ BEGIN EXECUTE sql_string; END; $$;
                 
-                GRANT EXECUTE ON FUNCTION public.exec_sql(text) TO authenticated, service_role;
+                GRANT EXECUTE ON FUNCTION public.exec_sql(text) TO service_role;
 
                 ALTER TABLE IF EXISTS public.disputes ADD COLUMN IF NOT EXISTS host_response text;
                 NOTIFY pgrst, 'reload schema';

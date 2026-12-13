@@ -100,6 +100,7 @@ export interface FormData {
   longitude?: number;
   bulkBookingDiscount: number | string;
   newListingPromotion: boolean;
+  newListingPromotionPercentage: number;
   allowFullOnline: boolean;
   allowPartialCod: boolean;
   advancePercentage: number;
@@ -181,6 +182,7 @@ const AddPropertyModal = ({
     longitude: undefined,
     bulkBookingDiscount: 10, // Default 10%
     newListingPromotion: true,
+    newListingPromotionPercentage: 20,
     allowFullOnline: true,
     allowPartialCod: true,
     advancePercentage: 25,
@@ -435,6 +437,13 @@ const AddPropertyModal = ({
         longitude: propertyToEdit.longitude,
         bulkBookingDiscount: (['Home Stay', 'Villa'].includes(propertyToEdit.tier || '') || initialRoomTypes.includes('Entire Resort') || initialRoomTypes.includes('Entire Apartment')) ? 0 : (propertyToEdit.bulk_booking_discount !== undefined && propertyToEdit.bulk_booking_discount !== null ? propertyToEdit.bulk_booking_discount : 10),
         newListingPromotion: Boolean((propertyToEdit.room_type_amenities as any)?._discounts?.newListingPromotion?.enabled),
+        newListingPromotionPercentage: Math.min(
+          50,
+          Math.max(
+            10,
+            Number((propertyToEdit.room_type_amenities as any)?._discounts?.newListingPromotion?.percentage) || 20
+          )
+        ),
         allowFullOnline: (() => {
           const po = (propertyToEdit.room_type_amenities as any)?._paymentOptions;
           if (po?.allowFullOnline !== undefined) return Boolean(po.allowFullOnline);
@@ -518,6 +527,7 @@ const AddPropertyModal = ({
         longitude: undefined,
         bulkBookingDiscount: 10,
         newListingPromotion: true,
+        newListingPromotionPercentage: 20,
         allowFullOnline: true,
         allowPartialCod: true,
         advancePercentage: 25,
@@ -2824,35 +2834,94 @@ const AddPropertyModal = ({
                     </span>
                   </div>
 
-                  <div className="relative z-10 mt-3 pt-3 border-t border-dashed border-white/10 flex items-center justify-between gap-3">
-                    <div className="flex items-baseline gap-1.5">
-                      <span
-                        className={`text-2xl font-black tracking-tight ${
+                  <div className="relative z-10 mt-3 pt-3 border-t border-dashed border-white/10 space-y-3">
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-2">
+                        {formData.newListingPromotion && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setFormData((prev) => ({
+                                ...prev,
+                                newListingPromotionPercentage: Math.max(10, (prev.newListingPromotionPercentage || 20) - 5),
+                              }))
+                            }
+                            disabled={(formData.newListingPromotionPercentage || 20) <= 10}
+                            aria-label="Decrease promotion percentage"
+                            className="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 disabled:opacity-35 disabled:cursor-not-allowed text-white font-bold flex items-center justify-center transition"
+                          >
+                            -
+                          </button>
+                        )}
+                        <span
+                          className={`text-2xl font-black tracking-tight ${
+                            formData.newListingPromotion
+                              ? 'bg-gradient-to-r from-emerald-400 to-sky-400 bg-clip-text text-transparent'
+                              : 'text-zinc-500 line-through'
+                          }`}
+                        >
+                          {formData.newListingPromotionPercentage || 20}% OFF
+                        </span>
+                        {formData.newListingPromotion && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setFormData((prev) => ({
+                                ...prev,
+                                newListingPromotionPercentage: Math.min(50, (prev.newListingPromotionPercentage || 20) + 5),
+                              }))
+                            }
+                            disabled={(formData.newListingPromotionPercentage || 20) >= 50}
+                            aria-label="Increase promotion percentage"
+                            className="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 disabled:opacity-35 disabled:cursor-not-allowed text-white font-bold flex items-center justify-center transition"
+                          >
+                            +
+                          </button>
+                        )}
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setFormData((prev) => ({
+                            ...prev,
+                            newListingPromotion: !prev.newListingPromotion,
+                          }))
+                        }
+                        className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all active:scale-95 ${
                           formData.newListingPromotion
-                            ? 'bg-gradient-to-r from-emerald-400 to-sky-400 bg-clip-text text-transparent'
-                            : 'text-zinc-500 line-through'
+                            ? 'bg-white/10 hover:bg-red-500/20 text-zinc-200 hover:text-red-300 border border-white/10 hover:border-red-500/30'
+                            : 'bg-gradient-to-r from-emerald-500 to-sky-500 hover:opacity-95 text-slate-950 font-extrabold shadow-lg shadow-emerald-500/20'
                         }`}
                       >
-                        20% OFF
-                      </span>
+                        {formData.newListingPromotion ? 'Remove' : 'Add Promotion'}
+                      </button>
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setFormData((prev) => ({
-                          ...prev,
-                          newListingPromotion: !prev.newListingPromotion,
-                        }))
-                      }
-                      className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all active:scale-95 ${
-                        formData.newListingPromotion
-                          ? 'bg-white/10 hover:bg-red-500/20 text-zinc-200 hover:text-red-300 border border-white/10 hover:border-red-500/30'
-                          : 'bg-gradient-to-r from-emerald-500 to-sky-500 hover:opacity-95 text-slate-950 font-extrabold shadow-lg shadow-emerald-500/20'
-                      }`}
-                    >
-                      {formData.newListingPromotion ? 'Remove' : 'Add Promotion'}
-                    </button>
+                    {formData.newListingPromotion && (
+                      <div className="space-y-1">
+                        <input
+                          type="range"
+                          min={10}
+                          max={50}
+                          step={1}
+                          value={formData.newListingPromotionPercentage || 20}
+                          onChange={(e) =>
+                            setFormData((prev) => ({
+                              ...prev,
+                              newListingPromotionPercentage: Math.min(50, Math.max(10, Number(e.target.value) || 20)),
+                            }))
+                          }
+                          aria-label="New listing promotion percentage"
+                          className="w-full h-1.5 rounded-lg appearance-none cursor-pointer bg-zinc-700 accent-emerald-400"
+                        />
+                        <div className="flex justify-between text-[10px] text-zinc-400 font-medium">
+                          <span>10%</span>
+                          <span>30%</span>
+                          <span>50%</span>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </div>
 

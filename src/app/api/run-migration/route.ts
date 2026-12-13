@@ -1,8 +1,15 @@
 import { NextResponse } from 'next/server';
 import { Client } from 'pg';
+import { requireInternalAdminAccess } from '@/lib/api-auth';
 
 export async function GET() {
-    const dbUrl = `postgresql://postgres.dlislsrlwovcxsuqdlvy:2bFZKr8g15GBpfng@aws-0-ap-south-1.pooler.supabase.com:6543/postgres`;
+    const authError = await requireInternalAdminAccess();
+    if (authError) return authError;
+
+    const dbUrl = process.env.DATABASE_URL;
+    if (!dbUrl) {
+        return NextResponse.json({ success: false, error: 'DATABASE_URL is not configured.' }, { status: 500 });
+    }
     const config = {
         connectionString: dbUrl,
         ssl: { rejectUnauthorized: false },

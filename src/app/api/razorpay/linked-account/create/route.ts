@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase-server';
 import { razorpay } from '@/lib/razorpay';
+import { encryptFields, HOST_KYC_ENCRYPTED_FIELDS } from '@/lib/encryption';
 
 /**
  * POST /api/razorpay/linked-account/create
@@ -232,19 +233,22 @@ export async function POST(req: Request) {
         // ─────────────────────────────────────────────
         // Step 5: Save to Supabase (upsert)
         // ─────────────────────────────────────────────
-        const upsertPayload = {
-            user_id: user.id,
-            legal_business_name,
-            email,
-            phone,
-            pan_number: pan_number.toUpperCase(),
-            bank_account_number,
-            bank_ifsc: bank_ifsc.toUpperCase(),
-            bank_beneficiary_name,
-            razorpay_account_id,
-            razorpay_product_id: productId ?? null,
-            kyc_status: 'under_review',
-        };
+        const upsertPayload = encryptFields(
+            {
+                user_id: user.id,
+                legal_business_name,
+                email,
+                phone,
+                pan_number: pan_number.toUpperCase(),
+                bank_account_number,
+                bank_ifsc: bank_ifsc.toUpperCase(),
+                bank_beneficiary_name,
+                razorpay_account_id,
+                razorpay_product_id: productId ?? null,
+                kyc_status: 'under_review',
+            },
+            HOST_KYC_ENCRYPTED_FIELDS
+        );
 
         const { error: upsertError } = await supabase
             .from('host_kyc_details')

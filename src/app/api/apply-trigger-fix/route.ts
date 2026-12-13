@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
+import { requireInternalAdminAccess } from '@/lib/api-auth';
 
 /**
  * One-time fix route: Patches the auth.users UPDATE trigger so it
@@ -9,6 +10,8 @@ import { createClient } from '@supabase/supabase-js';
  * DELETE this route after confirming the fix works.
  */
 export async function GET() {
+  const authError = await requireInternalAdminAccess();
+  if (authError) return authError;
   const supabase = createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.SUPABASE_SERVICE_ROLE_KEY!,

@@ -4,6 +4,7 @@ import { createClient } from '@supabase/supabase-js';
 import { logActivity, createNotification } from './activity-actions';
 import { revalidateTag, revalidatePath } from 'next/cache';
 import { CACHE_TAGS } from './data-service';
+import { decryptFields, HOST_KYC_ENCRYPTED_FIELDS } from './encryption';
 
 type Profile = {
   id: string;
@@ -857,7 +858,7 @@ export async function fetchHostKycByUserId(userId: string) {
     .maybeSingle();
 
   return {
-    ...data,
+    ...decryptFields(data, HOST_KYC_ENCRYPTED_FIELDS),
     host_name: user?.name || 'Unknown Host',
     host_email: user?.email || data.email,
   };
@@ -904,7 +905,7 @@ export async function fetchHostKycList() {
   const userMap = Object.fromEntries((users || []).map((u: any) => [u.id, u]));
 
   return (data || []).map((record: any) => ({
-    ...record,
+    ...decryptFields(record, HOST_KYC_ENCRYPTED_FIELDS),
     host_name: userMap[record.user_id]?.name || 'Unknown Host',
     host_email: userMap[record.user_id]?.email || record.email,
   }));

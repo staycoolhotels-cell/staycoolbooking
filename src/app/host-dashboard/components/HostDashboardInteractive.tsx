@@ -1038,7 +1038,7 @@ const HostDashboardInteractive = ({
               ...((propertyToEdit?.room_type_amenities as any)?._discounts || {}),
               newListingPromotion: {
                 enabled: Boolean(formData.newListingPromotion),
-                percentage: 20,
+                percentage: Math.min(50, Math.max(10, Number(formData.newListingPromotionPercentage) || 20)),
                 maxBookings: 3,
                 activatedAt: formData.newListingPromotion
                   ? ((propertyToEdit?.room_type_amenities as any)?._discounts?.newListingPromotion?.enabled &&
@@ -1147,7 +1147,7 @@ const HostDashboardInteractive = ({
               _discounts: {
                 newListingPromotion: {
                   enabled: Boolean(formData.newListingPromotion),
-                  percentage: 20,
+                  percentage: Math.min(50, Math.max(10, Number(formData.newListingPromotionPercentage) || 20)),
                   maxBookings: 3,
                   activatedAt: formData.newListingPromotion ? new Date().toISOString() : null,
                 },

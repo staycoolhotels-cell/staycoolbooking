@@ -1,8 +1,11 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
+import { requireInternalAdminAccess } from '@/lib/api-auth';
 
 // Temporary endpoint to fix wishlist foreign key constraint
 export async function GET() {
+    const authError = await requireInternalAdminAccess();
+    if (authError) return authError;
     const supabaseAdmin = createClient(
         process.env.NEXT_PUBLIC_SUPABASE_URL!,
         process.env.SUPABASE_SERVICE_ROLE_KEY!,

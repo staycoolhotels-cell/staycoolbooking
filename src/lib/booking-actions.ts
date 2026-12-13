@@ -7,6 +7,7 @@ import { revalidatePath, revalidateTag } from 'next/cache';
 import { CACHE_TAGS } from './data-service';
 import { razorpay } from './razorpay';
 import { stripe } from './stripe';
+import { maskSensitiveValue } from './encryption';
 
 const createSupabaseServerClient = async () => {
   const cookieStore = await cookies();
@@ -223,7 +224,7 @@ export async function verifyUser(_prevState: unknown, formData: FormData) {
 
     await logActivity(
       'user_verification',
-      `Guest ${user.id} verified contact info (Name: ${fullName}, Phone: ${cleanPhone}).${ocrMetadata?.idNumber ? ` OCR Aadhaar: ${ocrMetadata.idNumber}` : ''}`
+      `Guest ${user.id} verified contact info (Name: ${fullName}, Phone: ${cleanPhone}).${ocrMetadata?.idNumber ? ` OCR Aadhaar: ${maskSensitiveValue(ocrMetadata.idNumber, 4)}` : ''}`
     );
 
     return { success: true, data: { success: true } };

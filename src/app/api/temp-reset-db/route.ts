@@ -1,7 +1,10 @@
 import { createClient } from '@supabase/supabase-js';
 import { NextResponse } from 'next/server';
+import { requireInternalAdminAccess } from '@/lib/api-auth';
 
 export async function GET() {
+  const authError = await requireInternalAdminAccess();
+  if (authError) return authError;
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
   const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
   const supabase = createClient(supabaseUrl, supabaseKey);
