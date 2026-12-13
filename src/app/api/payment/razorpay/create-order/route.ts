@@ -17,7 +17,7 @@ export async function POST(req: Request) {
             return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
         }
 
-        const { bookingId } = await req.json();
+        const { bookingId, paymentOption } = await req.json();
 
         if (!bookingId) {
             return NextResponse.json({ error: 'Booking ID is required' }, { status: 400 });
@@ -38,7 +38,8 @@ export async function POST(req: Request) {
                 razorpay_payment_id,
                 property:properties!property_id (
                     id,
-                    host_id
+                    host_id,
+                    room_type_amenities
                 )
             `)
             .eq('id', bookingId)
@@ -58,9 +59,21 @@ export async function POST(req: Request) {
             return NextResponse.json({ error: 'This booking is already paid.' }, { status: 409 });
         }
 
-        const totalAmount = Number(booking.total_price);
+        const fullBookingAmount = Number(booking.total_price);
         const property = booking.property as any;
         const hostId = property?.host_id;
+
+        // Determine online payable amount based on property's configured payment options
+        const hostPaymentOptions = property?.room_type_amenities?._paymentOptions;
+        const allowPartialCod = hostPaymentOptions?.allowPartialCod !== undefined
+            ? Boolean(hostPaymentOptions.allowPartialCod)
+            : hostPaymentOptions?.paymentOption !== 'full_online';
+        const isPartialCod = paymentOption === 'partial_cod' && allowPartialCod;
+        const advancePercentage = isPartialCod ? (Number(hostPaymentOptions?.advancePercentage) || 25) : 100;
+        const totalAmount = isPartialCod
+            ? Math.max(1, Math.round((fullBookingAmount * advancePercentage) / 100))
+            : fullBookingAmount;
+        const remainingCodAmount = isPartialCod ? Math.max(0, fullBookingAmount - totalAmount) : 0;
 
         const serviceClient = createServiceClient();
 
@@ -182,6 +195,9 @@ export async function POST(req: Request) {
                 booking_id: bookingId,
                 guest_id: user.id,
                 property_id: booking.property_id,
+                payment_mode: isPartialCod ? 'partial_cod' : 'full_online',
+                advance_percentage: String(advancePercentage),
+                remaining_cod_amount: remainingCodAmount.toFixed(2),
                 admin_commission: adminCommission.toFixed(2),
                 referrer_commission: referrerCommission.toFixed(2),
                 host_amount: hostAmount.toFixed(2),
