@@ -620,19 +620,19 @@ const Step3_Payment = ({ bookingCart, filters, verificationData, onNext, onBack 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-3">
               <div className={`p-3 rounded-xl border ${filters.hasFreeCancellation ? 'bg-sky-500/15 border-sky-500/40 ring-1 ring-sky-500/30' : 'bg-zinc-900/60 border-zinc-800'}`}>
                 <div className="flex items-center justify-between mb-1">
-                  <span className="text-[10px] font-black uppercase tracking-wider text-sky-400">With Free Cancellation (â‚¹70)</span>
+                  <span className="text-[10px] font-black uppercase tracking-wider text-sky-400">With Free Cancellation (₹70)</span>
                   {filters.hasFreeCancellation && (
                     <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-sky-500/20 text-sky-300 border border-sky-500/30">Active</span>
                   )}
                 </div>
                 <div className="text-base font-black text-emerald-400">100% Full Refund</div>
-                <p className="text-[10px] text-zinc-400 mt-0.5">Cancel anytime before check-in. Protection fee (â‚¹70) is non-refundable.</p>
+                <p className="text-[10px] text-zinc-400 mt-0.5">Cancel anytime before check-in. Protection fee (₹70) is non-refundable.</p>
               </div>
 
               <div className={`p-3 rounded-xl border ${!filters.hasFreeCancellation ? 'bg-zinc-800/40 border-zinc-700 ring-1 ring-zinc-700/30' : 'bg-zinc-900/60 border-zinc-800'}`}>
                 <div className="flex items-center justify-between mb-1">
                   <span className="text-[10px] font-black uppercase tracking-wider text-zinc-400">
-                    {isTieredPolicy ? 'Tiered (Without â‚¹70)' : 'Standard (Without â‚¹70)'}
+                    {isTieredPolicy ? 'Tiered (Without ₹70)' : 'Standard (Without ₹70)'}
                   </span>
                   {!filters.hasFreeCancellation && (
                     <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-zinc-700/50 text-zinc-300 border border-zinc-600">Active</span>
@@ -642,7 +642,7 @@ const Step3_Payment = ({ bookingCart, filters, verificationData, onNext, onBack 
                   {isTieredPolicy ? 'Up to 100% Refund' : '70% Refund'}
                 </div>
                 <p className="text-[10px] text-zinc-400 mt-0.5">
-                  {isTieredPolicy ? 'â‰¥10d: 100% | 5-9d: 70% | 2-4d: 50% | <2d: 30%.' : 'Cancel before check-in. Standard 30% cancellation fee applies.'}
+                  {isTieredPolicy ? '≥10d: 100% | 5-9d: 70% | 2-4d: 50% | <2d: 30%.' : 'Cancel before check-in. Standard 30% cancellation fee applies.'}
                 </p>
               </div>
             </div>
@@ -658,11 +658,11 @@ const Step3_Payment = ({ bookingCart, filters, verificationData, onNext, onBack 
               </div>
 
               <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-1 text-[10px] text-zinc-400 px-1 pt-1">
-                <span>â€¢ Zero guest commission on cancellations.</span>
+                <span>• Zero guest commission on cancellations.</span>
                 {filters.hasFreeCancellation ? (
-                  <span className="text-sky-400 font-bold">â€¢ Free Cancellation (â‚¹70) Active (100% refund before check-in)</span>
+                  <span className="text-sky-400 font-bold">• Free Cancellation (₹70) Active (100% refund before check-in)</span>
                 ) : (
-                  <span className="text-zinc-400">â€¢ {isTieredPolicy ? 'Tiered schedule applies based on cancellation timing' : 'Standard policy applies (70% refund before check-in)'}</span>
+                  <span className="text-zinc-400">• {isTieredPolicy ? 'Tiered schedule applies based on cancellation timing' : 'Standard policy applies (70% refund before check-in)'}</span>
                 )}
               </div>
             </div>
@@ -681,7 +681,7 @@ const Step3_Payment = ({ bookingCart, filters, verificationData, onNext, onBack 
                     <div>
                       <div className="flex justify-between items-start mb-1.5">
                         <h4 className="text-sm font-semibold text-text-primary pr-2">{amenity.name}</h4>
-                        <span className="text-sky-400 text-sm font-bold whitespace-nowrap">â‚¹{(amenity.price || 0).toLocaleString('en-IN')}</span>
+                        <span className="text-sky-400 text-sm font-bold whitespace-nowrap">₹{(amenity.price || 0).toLocaleString('en-IN')}</span>
                       </div>
                       <p className="text-[11px] text-text-secondary line-clamp-2 mb-3">{amenity.description}</p>
                     </div>
@@ -754,11 +754,11 @@ const Step3_Payment = ({ bookingCart, filters, verificationData, onNext, onBack 
             <div key={p.id} className="flex flex-col gap-1">
               <div className="flex justify-between text-sm text-text-primary">
                 <span>{p.name || p.title}</span>
-                <span>â‚¹{(p.price_per_night || p.price || 0).toLocaleString('en-IN')}</span>
+                <span>₹{(p.price_per_night || p.price || 0).toLocaleString('en-IN')}</span>
               </div>
               <div className="flex justify-between text-xs text-text-secondary">
                 <span>
-                  {filters.guests} {filters.guests === 1 ? 'Guest' : 'Guests'} â€¢ {unitSummaryText}
+                  {filters.guests} {filters.guests === 1 ? 'Guest' : 'Guests'} • {unitSummaryText}
                 </span>
               </div>
             </div>
@@ -783,7 +783,7 @@ const Step3_Payment = ({ bookingCart, filters, verificationData, onNext, onBack 
               <span className="text-text-primary">
                 Weekday Charges ({weekdayNightsCount} {weekdayNightsCount === 1 ? 'night' : 'nights'}{effectiveRooms > 1 && ` x ${effectiveRooms} ${unitsName.toLowerCase()}`})
               </span>
-              <span>â‚¹{weekdayTotal.toLocaleString('en-IN')}</span>
+              <span>₹{weekdayTotal.toLocaleString('en-IN')}</span>
             </div>
           )}
           {weekendNightsCount > 0 && (
@@ -791,13 +791,13 @@ const Step3_Payment = ({ bookingCart, filters, verificationData, onNext, onBack 
               <span className="text-text-primary text-sky-400 font-medium">
                 Weekend Charges ({weekendNightsCount} {weekendNightsCount === 1 ? 'night' : 'nights'}{effectiveRooms > 1 && ` x ${effectiveRooms} ${unitsName.toLowerCase()}`})
               </span>
-              <span className="text-sky-400 font-bold">â‚¹{weekendTotal.toLocaleString('en-IN')}</span>
+              <span className="text-sky-400 font-bold">₹{weekendTotal.toLocaleString('en-IN')}</span>
             </div>
           )}
           {weekdayNightsCount > 0 && weekendNightsCount > 0 && (
             <div className="flex justify-between text-xs text-text-secondary border-t border-white/5 pt-1.5 pb-0.5">
               <span>Total ({nightCount} {nightCount === 1 ? 'night' : 'nights'})</span>
-              <span>â‚¹{baseTotal.toLocaleString('en-IN')}</span>
+              <span>₹{baseTotal.toLocaleString('en-IN')}</span>
             </div>
           )}
           {discount > 0 && (
@@ -806,17 +806,17 @@ const Step3_Payment = ({ bookingCart, filters, verificationData, onNext, onBack 
                 <Icon name="TagIcon" size={14} className="shrink-0" />
                 <span>{discountLabel}</span>
               </span>
-              <span>-â‚¹{discount.toLocaleString('en-IN')}</span>
+              <span>-₹{discount.toLocaleString('en-IN')}</span>
             </div>
           )}
           <div className="flex justify-between text-sm">
             <span className="text-text-primary text-sky-400">Platform Service Fee</span>
-            <span className="text-emerald-400 font-medium">Free (â‚¹0)</span>
+            <span className="text-emerald-400 font-medium">Free (₹0)</span>
           </div>
           {amenitiesTotal > 0 && (
             <div className="flex justify-between text-sm">
               <span className="text-text-primary text-sky-400 font-medium">Add-ons (Amenities)</span>
-              <span className="text-sky-400">+â‚¹{amenitiesTotal.toLocaleString('en-IN')}</span>
+              <span className="text-sky-400">+₹{amenitiesTotal.toLocaleString('en-IN')}</span>
             </div>
           )}
           {filters.hasFreeCancellation && (
@@ -825,24 +825,24 @@ const Step3_Payment = ({ bookingCart, filters, verificationData, onNext, onBack 
                 <Icon name="ShieldCheckIcon" size={14} />
                 Free Cancellation
               </span>
-              <span>+â‚¹70</span>
+              <span>+₹70</span>
             </div>
           )}
 
           <div className="flex justify-between font-bold text-lg pt-2 mt-2 border-t border-border-secondary">
             <span>Total</span>
-            <span>â‚¹{total.toLocaleString('en-IN')}</span>
+            <span>₹{total.toLocaleString('en-IN')}</span>
           </div>
 
           {selectedPaymentOption === 'partial_cod' && (
             <div className="mt-2 p-3 rounded-xl bg-amber-500/10 border border-amber-500/25 space-y-1">
               <div className="flex justify-between text-xs font-bold text-amber-300">
                 <span>Pay Online Now ({advancePercentage}%)</span>
-                <span>â‚¹{advanceAmount.toLocaleString('en-IN')}</span>
+                <span>₹{advanceAmount.toLocaleString('en-IN')}</span>
               </div>
               <div className="flex justify-between text-xs text-zinc-300">
                 <span>Pay at Property ({100 - advancePercentage}%)</span>
-                <span className="font-semibold text-white">â‚¹{remainingCodAmount.toLocaleString('en-IN')}</span>
+                <span className="font-semibold text-white">₹{remainingCodAmount.toLocaleString('en-IN')}</span>
               </div>
             </div>
           )}
@@ -865,8 +865,8 @@ const Step3_Payment = ({ bookingCart, filters, verificationData, onNext, onBack 
             </div>
             <p className="text-[10px] text-text-secondary leading-relaxed">
               {isTieredPolicy
-                ? 'Tiered policy: 100% (10+ d), 70% (5-9 d), 50% (2-4 d), 30% (<2 d), or 100% with Free Cancellation (â‚¹70).'
-                : '100% refund with Free Cancellation (â‚¹70) or 70% refund standard before check-in. No-Show bookings are non-refundable.'}
+                ? 'Tiered policy: 100% (10+ d), 70% (5-9 d), 50% (2-4 d), 30% (<2 d), or 100% with Free Cancellation (₹70).'
+                : '100% refund with Free Cancellation (₹70) or 70% refund standard before check-in. No-Show bookings are non-refundable.'}
             </p>
           </div>
 
@@ -875,15 +875,15 @@ const Step3_Payment = ({ bookingCart, filters, verificationData, onNext, onBack 
               <div className="border-t border-border-secondary my-4"></div>
               <div className="p-3 bg-brand-energetic/10 rounded-lg border border-brand-energetic/30">
                 <p className="text-xs text-brand-energetic mb-2 font-medium">
-                  High Value Booking Policy (&gt; â‚¹1L)
+                  High Value Booking Policy (&gt; ₹1L)
                 </p>
                 <div className="flex justify-between text-sm font-semibold mb-1">
                   <span className="text-text-primary">Pay Online Now (50%)</span>
-                  <span>â‚¹{(total / 2).toLocaleString('en-IN')}</span>
+                  <span>₹{(total / 2).toLocaleString('en-IN')}</span>
                 </div>
                 <div className="flex justify-between text-sm text-text-secondary">
                   <span>Pay at Property (50%)</span>
-                  <span>â‚¹{(total / 2).toLocaleString('en-IN')}</span>
+                  <span>₹{(total / 2).toLocaleString('en-IN')}</span>
                 </div>
               </div>
             </>
