@@ -10,6 +10,7 @@ import LeaveReviewModal from './LeaveReviewModal';
 import { Star } from 'lucide-react';
 import { createBrowserClient } from '@supabase/ssr';
 import { useRouter } from 'next/navigation';
+import { getBookingPaymentSummary } from '@/lib/payment-summary';
 
 type BookingHistoryProps = {
     bookings: (Booking & { properties: Partial<Property> })[];
@@ -286,9 +287,32 @@ const BookingHistory = ({ bookings, guestId, transactions = [], onStatusChange }
 
                                 {/* Price & Status Area */}
                                 <div className="flex flex-col items-end gap-1 flex-shrink-0">
-                                    <span className="text-sm font-bold text-white">
-                                        ₹{booking.total_price.toLocaleString('en-IN')}
-                                    </span>
+                                    {(() => {
+                                        const paymentSummary = getBookingPaymentSummary(booking);
+                                        return (
+                                            <>
+                                                <span className="text-sm font-bold text-white">
+                                                    ₹{booking.total_price.toLocaleString('en-IN')}
+                                                </span>
+                                                <span
+                                                    className={`px-2 py-0.5 rounded-full text-[8px] font-black uppercase tracking-wider border ${
+                                                        paymentSummary.isPartialCod
+                                                            ? 'bg-sky-500/10 text-sky-400 border-sky-500/25'
+                                                            : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/25'
+                                                    }`}
+                                                >
+                                                    {paymentSummary.isPartialCod
+                                                        ? `Partial COD (${paymentSummary.paidPercentage}% Paid)`
+                                                        : 'Full Payment (100%)'}
+                                                </span>
+                                                {paymentSummary.isPartialCod && (
+                                                    <span className="text-[9px] text-zinc-400 font-medium">
+                                                        Paid: ₹{paymentSummary.paidOnlineAmount.toLocaleString('en-IN')} · Due: ₹{paymentSummary.remainingCodAmount.toLocaleString('en-IN')}
+                                                    </span>
+                                                )}
+                                            </>
+                                        );
+                                    })()}
                                     <span
                                         className={`px-2 py-0.5 rounded-full text-[8px] font-black uppercase tracking-wider border ${getStatusColor(
                                             booking.status

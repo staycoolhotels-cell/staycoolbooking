@@ -58,7 +58,7 @@ const BookingHistoryPage = async () => {
         host:users!host_id ( name, email )
       ),
       booking_rooms(rooms(room_type)),
-      payment_transfers(platform_commission, host_amount, transfer_status)
+      payment_transfers(total_amount, platform_commission, host_amount, transfer_status)
     `)
     .not('status', 'in', '("pending_payment","payment_failed")')
     .order('created_at', { ascending: false });

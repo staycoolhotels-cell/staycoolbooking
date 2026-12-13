@@ -5,6 +5,7 @@ import Icon from '@/components/ui/AppIcon';
 import { Booking, Property } from '@/lib/types';
 import { toast } from 'sonner';
 import { generateInvoicePDF } from '@/lib/pdf-utils';
+import { getBookingPaymentSummary } from '@/lib/payment-summary';
 import RefundTrackerCard from './RefundTrackerCard';
 import { calculateRefundDistribution } from '@/lib/refund-policy';
 
@@ -412,6 +413,8 @@ const BookingDetailsModal = ({ booking, transactions = [], onClose, onStatusChan
                                             const resolvedGuestEmail = (booking.guest as any)?.email || (booking as any)?.guestEmail || transactions[0]?.guestEmail || '';
                                             const resolvedGuestPhone = (booking.guest as any)?.phone || (booking as any)?.guestPhone || transactions[0]?.guestPhone || '';
 
+                                            const paymentSummary = getBookingPaymentSummary(booking);
+
                                             const transactionData = {
                                                 id: booking.id,
                                                 transactionId: booking.id,
@@ -429,6 +432,10 @@ const BookingDetailsModal = ({ booking, transactions = [], onClose, onStatusChan
                                                 booking_id: booking.id,
                                                 room_type: displayRoomType,
                                                 paymentMethod: 'Razorpay',
+                                                paymentMode: paymentSummary.paymentMode,
+                                                paidPercentage: paymentSummary.paidPercentage,
+                                                paidOnlineAmount: paymentSummary.paidOnlineAmount,
+                                                remainingCodAmount: paymentSummary.remainingCodAmount,
                                                 breakdown: computedBreakdown,
                                                 bookingDate: format(new Date(booking.created_at), 'dd MMM yyyy'),
                                                 checkIn: format(new Date(booking.check_in), 'dd MMM yyyy'),
@@ -525,6 +532,33 @@ const BookingDetailsModal = ({ booking, transactions = [], onClose, onStatusChan
                                     <span className="text-zinc-400">Total Amount</span>
                                     <span className="text-white font-bold text-lg">₹{booking.total_price.toLocaleString('en-IN')}</span>
                                 </div>
+                                {(() => {
+                                    const paymentSummary = getBookingPaymentSummary(booking);
+                                    return (
+                                        <div className="bg-white/[0.03] border border-white/10 rounded-xl p-3 space-y-1.5 text-xs">
+                                            <div className="flex justify-between items-center">
+                                                <span className="text-zinc-400">Payment Mode</span>
+                                                <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider border ${
+                                                    paymentSummary.isPartialCod
+                                                        ? 'bg-sky-500/10 text-sky-400 border-sky-500/25'
+                                                        : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/25'
+                                                }`}>
+                                                    {paymentSummary.paymentModeLabel}
+                                                </span>
+                                            </div>
+                                            <div className="flex justify-between items-center">
+                                                <span className="text-zinc-400">Paid Online ({paymentSummary.paidPercentage}%)</span>
+                                                <span className="text-emerald-400 font-bold">₹{paymentSummary.paidOnlineAmount.toLocaleString('en-IN')}</span>
+                                            </div>
+                                            {paymentSummary.isPartialCod && (
+                                                <div className="flex justify-between items-center">
+                                                    <span className="text-zinc-400">Remaining COD (Pay at Check-in)</span>
+                                                    <span className="text-amber-400 font-bold">₹{paymentSummary.remainingCodAmount.toLocaleString('en-IN')}</span>
+                                                </div>
+                                            )}
+                                        </div>
+                                    );
+                                })()}
                                 <div className="flex justify-between items-center text-sm">
                                     <span className="text-zinc-400">Status</span>
                                     <span className={`capitalize font-semibold ${

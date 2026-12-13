@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation';
 import { getHostProperties, getHostBookings, getCachedUser, getSupportAdmin } from '@/lib/data-service';
+import { getBookingPaymentSummary } from '@/lib/payment-summary';
 import { createServerClient } from '@supabase/ssr';
 import { createServiceClient } from '@/lib/supabase-server';
 import { Metadata } from 'next';
@@ -172,6 +173,7 @@ export default async function HostDashboardPage() {
       ...b,
       amenities: selectedAmenities,
       room_type: roomType,
+      payment_transfers: transfer || null,
       payoutTransferStatus,
       payoutFailureReason: transfer?.failure_reason || null,
     };
@@ -187,6 +189,7 @@ export default async function HostDashboardPage() {
       const hostNetPayout = hostRevenue - hostCommission;
 
       const transfer = transferMap[b.id];
+      const paymentSummary = getBookingPaymentSummary(b);
       let txStatus: 'completed' | 'pending' | 'failed' = 'pending';
 
       if (transfer) {
@@ -215,6 +218,10 @@ export default async function HostDashboardPage() {
         payoutStatus: transfer?.transfer_status,
         payoutFailureReason: transfer?.failure_reason,
         paymentMethod: 'Razorpay',
+        paymentMode: paymentSummary.paymentMode,
+        paidPercentage: paymentSummary.paidPercentage,
+        paidOnlineAmount: paymentSummary.paidOnlineAmount,
+        remainingCodAmount: paymentSummary.remainingCodAmount,
         room_type: b.room_type,
         breakdown: {
           accommodation: hostRevenue,

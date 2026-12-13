@@ -361,6 +361,14 @@ export const generateInvoicePDF = async (t: Transaction) => {
   const isTieredPolicy = (t.cancellation_policy || '').toLowerCase().includes('tier');
   renderRefLine('Cancellation Policy:', isTieredPolicy ? 'Tiered Policy' : 'Standard Policy', true, [14, 165, 233]);
   renderRefLine('Status:', isRefund ? 'REFUNDED' : 'CONFIRMED / PAID', true, isRefund ? [225, 29, 72] : [16, 185, 129]);
+  const isPartialCodTop = t.paymentMode === 'partial_cod' && (t.remainingCodAmount || 0) > 0;
+  const paidPctTop = t.paidPercentage ?? 100;
+  renderRefLine(
+    'Payment Mode:',
+    isPartialCodTop ? `Partial COD (${paidPctTop}% Paid)` : 'Full Payment (100%)',
+    true,
+    isPartialCodTop ? [14, 165, 233] : [16, 185, 129]
+  );
 
   if (isRefund) {
     if (t.cancellationDate) renderRefLine('Cancelled On:', `${t.cancellationDate}`, false, [239, 68, 68]);
@@ -1068,23 +1076,57 @@ export const generateInvoicePDF = async (t: Transaction) => {
     doc.text('Payment Completed & Reconciled', 194, startFooterY + 25, { align: 'right' });
   } else {
     // Guest View: Clean summary — no internal admin/host breakdown shown
+    const isPartialCodPdf = t.paymentMode === 'partial_cod' && (t.remainingCodAmount || 0) > 0;
+    const paidPctPdf = t.paidPercentage ?? 100;
+    const paidOnlinePdf = t.paidOnlineAmount ?? originalTotal;
+    const remainingCodPdf = t.remainingCodAmount ?? 0;
+
+    doc.setFontSize(8);
+    doc.setTextColor(100, 116, 139);
+    doc.setFont('helvetica', 'normal');
+    doc.text('Payment Mode:', 130, startFooterY);
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(isPartialCodPdf ? 14 : 16, isPartialCodPdf ? 165 : 185, isPartialCodPdf ? 233 : 129);
+    doc.text(isPartialCodPdf ? `Partial COD (${paidPctPdf}% Paid)` : 'Full Payment (100%)', 194, startFooterY, { align: 'right' });
+
+    if (isPartialCodPdf) {
+      doc.setFont('helvetica', 'normal');
+      doc.setTextColor(100, 116, 139);
+      doc.text(`Paid Online (${paidPctPdf}%):`, 130, startFooterY + 4.5);
+      doc.setFont('helvetica', 'bold');
+      doc.setTextColor(16, 185, 129);
+      doc.text(`Rs. ${paidOnlinePdf.toLocaleString('en-IN')}`, 194, startFooterY + 4.5, { align: 'right' });
+
+      doc.setFont('helvetica', 'normal');
+      doc.setTextColor(100, 116, 139);
+      doc.text('Balance COD (At Check-in):', 130, startFooterY + 9);
+      doc.setFont('helvetica', 'bold');
+      doc.setTextColor(217, 119, 6);
+      doc.text(`Rs. ${remainingCodPdf.toLocaleString('en-IN')}`, 194, startFooterY + 9, { align: 'right' });
+    }
+
     doc.setDrawColor(226, 232, 240);
     doc.setLineWidth(0.5);
-    doc.line(130, startFooterY + 4, 194, startFooterY + 4);
+    doc.line(130, startFooterY + (isPartialCodPdf ? 12.5 : 4), 194, startFooterY + (isPartialCodPdf ? 12.5 : 4));
 
     doc.setFontSize(10.5);
     doc.setTextColor(15, 23, 42);
     doc.setFont('helvetica', 'bold');
-    doc.text('Grand Total Paid:', 130, startFooterY + 12);
+    doc.text(isPartialCodPdf ? 'Total Booking Value:' : 'Grand Total Paid:', 130, startFooterY + (isPartialCodPdf ? 18 : 12));
 
     doc.setFontSize(14);
     doc.setTextColor(14, 165, 233); // Sky Blue
-    doc.text(`Rs. ${originalTotal.toLocaleString('en-IN')}`, 194, startFooterY + 12, { align: 'right' });
+    doc.text(`Rs. ${originalTotal.toLocaleString('en-IN')}`, 194, startFooterY + (isPartialCodPdf ? 18 : 12), { align: 'right' });
 
     doc.setFontSize(7);
     doc.setFont('helvetica', 'bold');
     doc.setTextColor(16, 185, 129);
-    doc.text('Payment Completed & Reconciled', 194, startFooterY + 18, { align: 'right' });
+    doc.text(
+      isPartialCodPdf ? `Advance (${paidPctPdf}%) Paid Online` : 'Payment Completed & Reconciled',
+      194,
+      startFooterY + (isPartialCodPdf ? 23 : 18),
+      { align: 'right' }
+    );
   }
 
   // Terms & Conditions

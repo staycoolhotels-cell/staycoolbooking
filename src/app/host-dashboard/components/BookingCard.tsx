@@ -12,6 +12,7 @@ import { createPortal } from 'react-dom';
 import ActionConfirmModal from '@/components/ui/ActionConfirmModal';
 import GuestDetailsModal from './GuestDetailsModal';
 import { calculateRefundDistribution } from '@/lib/refund-policy';
+import { getBookingPaymentSummary } from '@/lib/payment-summary';
 
 interface BookingCardProps {
   booking: Booking;
@@ -400,6 +401,8 @@ const BookingCard = ({ booking, onAction }: BookingCardProps) => {
       const resolvedGuestEmail = (booking.guest as any)?.email || (booking as any)?.guestEmail || '';
       const resolvedGuestPhone = (booking.guest as any)?.phone || (booking as any)?.guestPhone || '';
 
+      const paymentSummary = getBookingPaymentSummary(booking);
+
       const transactionData = {
         id: booking.id,
         invoice_id: booking.id.slice(0, 8).toUpperCase(),
@@ -416,6 +419,10 @@ const BookingCard = ({ booking, onAction }: BookingCardProps) => {
         booking_id: booking.id,
         room_type: displayRoomType,
         paymentMethod: 'Razorpay',
+        paymentMode: paymentSummary.paymentMode,
+        paidPercentage: paymentSummary.paidPercentage,
+        paidOnlineAmount: paymentSummary.paidOnlineAmount,
+        remainingCodAmount: paymentSummary.remainingCodAmount,
         breakdown: computedBreakdown,
         bookingDate: formatDate(booking.created_at),
         checkIn: formatDate(booking.check_in),
@@ -621,6 +628,25 @@ const BookingCard = ({ booking, onAction }: BookingCardProps) => {
                     </span>
                   </div>
                 )}
+                {(() => {
+                  const ps = getBookingPaymentSummary(booking);
+                  return (
+                    <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                      <span className={`text-[9px] font-black px-2 py-0.5 rounded-md uppercase tracking-wider border ${
+                        ps.isPartialCod
+                          ? 'bg-sky-500/15 text-sky-300 border-sky-500/30'
+                          : 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                      }`}>
+                        {ps.paymentModeLabel}
+                      </span>
+                      {ps.isPartialCod && (
+                        <span className="text-[10px] font-semibold text-amber-300">
+                          Paid: ₹{ps.paidOnlineAmount.toLocaleString('en-IN')} · COD Due: ₹{ps.remainingCodAmount.toLocaleString('en-IN')}
+                        </span>
+                      )}
+                    </div>
+                  );
+                })()}
               </div>
             </div>
 

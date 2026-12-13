@@ -3,6 +3,7 @@
 import React, { useState, useMemo } from 'react';
 import Icon from '@/components/ui/AppIcon';
 import { motion, AnimatePresence } from 'framer-motion';
+import { getBookingPaymentSummary } from '@/lib/payment-summary';
 
 interface AdminBookingHistoryProps {
   initialBookings: any[];
@@ -557,7 +558,21 @@ export default function AdminBookingHistory({ initialBookings }: AdminBookingHis
 
                       {/* Total Amount */}
                       <td className="py-4 px-4 text-right">
-                        <span className="font-black text-white text-sm">₹{amount.toLocaleString('en-IN')}</span>
+                        {(() => {
+                          const ps = getBookingPaymentSummary(b);
+                          return (
+                            <div className="flex flex-col items-end gap-0.5">
+                              <span className="font-black text-white text-sm">₹{amount.toLocaleString('en-IN')}</span>
+                              <span className={`px-1.5 py-0.5 rounded text-[9px] font-bold border ${
+                                ps.isPartialCod
+                                  ? 'bg-sky-500/10 text-sky-400 border-sky-500/20'
+                                  : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
+                              }`}>
+                                {ps.isPartialCod ? `Partial COD (${ps.paidPercentage}%)` : 'Full (100%)'}
+                              </span>
+                            </div>
+                          );
+                        })()}
                       </td>
 
                       {/* Status */}
@@ -735,6 +750,32 @@ export default function AdminBookingHistory({ initialBookings }: AdminBookingHis
                             {selectedBooking.status ? selectedBooking.status.replace(/_/g, ' ') : 'UNKNOWN'}
                           </span>
                         </div>
+
+                        {(() => {
+                          const ps = getBookingPaymentSummary(selectedBooking);
+                          return (
+                            <>
+                              <div className="flex justify-between items-center text-xs">
+                                <span className="text-zinc-400">Payment Mode:</span>
+                                <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider border ${
+                                  ps.isPartialCod
+                                    ? 'bg-sky-500/10 text-sky-400 border-sky-500/25'
+                                    : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/25'
+                                }`}>
+                                  {ps.paymentModeLabel}
+                                </span>
+                              </div>
+                              {ps.isPartialCod && (
+                                <div className="flex justify-between items-center text-xs">
+                                  <span className="text-zinc-400">Paid Online / Remaining COD:</span>
+                                  <span className="font-bold text-amber-400">
+                                    ₹{ps.paidOnlineAmount.toLocaleString('en-IN')} / ₹{ps.remainingCodAmount.toLocaleString('en-IN')}
+                                  </span>
+                                </div>
+                              )}
+                            </>
+                          );
+                        })()}
 
                         <div className="flex justify-between items-center text-sm font-bold pt-1.5 border-t border-white/10">
                           <span className="text-zinc-300">

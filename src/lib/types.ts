@@ -104,6 +104,10 @@ export interface Transaction {
   hostPayoutAmount?: number;
   adminCommissionAmount?: number;
   audience?: 'guest' | 'host' | 'admin';
+  paymentMode?: 'full_online' | 'partial_cod';
+  paidPercentage?: number;
+  paidOnlineAmount?: number;
+  remainingCodAmount?: number;
 }
 
 export interface User {

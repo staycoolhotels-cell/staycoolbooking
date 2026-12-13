@@ -14,6 +14,10 @@ const RealTimeInvoice = ({ transaction, onClose }: RealTimeInvoiceProps) => {
   const date = transaction.date || new Date().toLocaleDateString();
 
   const originalTotal = transaction.amount || 0;
+  const isPartialCod = transaction.paymentMode === 'partial_cod' && (transaction.remainingCodAmount || 0) > 0;
+  const paidPct = transaction.paidPercentage ?? 100;
+  const paidOnline = transaction.paidOnlineAmount ?? originalTotal;
+  const remainingCod = transaction.remainingCodAmount ?? 0;
   const isHostOrAdmin = transaction.audience === 'host' || transaction.audience === 'admin';
   const isGuestInvoice = !isHostOrAdmin;
   const rawBreakdown: any = transaction.breakdown || {};
@@ -268,9 +272,11 @@ const RealTimeInvoice = ({ transaction, onClose }: RealTimeInvoiceProps) => {
               <span className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider ${
                 isRefund 
                   ? 'bg-rose-500/10 text-rose-400 border border-rose-500/20' 
-                  : 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
+                  : isPartialCod
+                    ? 'bg-sky-500/10 text-sky-400 border border-sky-500/20'
+                    : 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
               }`}>
-                {isRefund ? 'Refunded' : 'Confirmed / Paid'}
+                {isRefund ? 'Refunded' : isPartialCod ? `Partial COD (${paidPct}% Paid)` : 'Full Payment (100%)'}
               </span>
             </div>
           </div>
@@ -472,7 +478,33 @@ const RealTimeInvoice = ({ transaction, onClose }: RealTimeInvoiceProps) => {
           <div className="w-full bg-zinc-50 border border-zinc-200 rounded-xl p-4 space-y-2.5 text-xs">
             <div className="flex justify-between items-center text-zinc-600">
               <span className="font-bold text-[10px] uppercase tracking-wider">
-                {isRefund ? 'Original Total Paid:' : 'Total Guest Paid:'}
+                Payment Mode:
+              </span>
+              <span className={`font-bold text-[10px] uppercase px-2 py-0.5 rounded ${
+                isPartialCod ? 'bg-sky-100 text-sky-800' : 'bg-emerald-100 text-emerald-800'
+              }`}>
+                {isPartialCod ? `Partial COD (${paidPct}% Paid)` : 'Full Payment (100%)'}
+              </span>
+            </div>
+            {isPartialCod && !isRefund && (
+              <>
+                <div className="flex justify-between items-center text-emerald-700">
+                  <span className="font-bold text-[10px] uppercase tracking-wider">
+                    Paid Online ({paidPct}%):
+                  </span>
+                  <span className="font-bold font-mono">₹{paidOnline.toLocaleString('en-IN')}</span>
+                </div>
+                <div className="flex justify-between items-center text-amber-700">
+                  <span className="font-bold text-[10px] uppercase tracking-wider">
+                    Balance COD (At Check-in):
+                  </span>
+                  <span className="font-bold font-mono">₹{remainingCod.toLocaleString('en-IN')}</span>
+                </div>
+              </>
+            )}
+            <div className="flex justify-between items-center text-zinc-600">
+              <span className="font-bold text-[10px] uppercase tracking-wider">
+                {isRefund ? 'Original Total Paid:' : isPartialCod ? 'Total Booking Value:' : 'Total Guest Paid:'}
               </span>
               <span className="font-bold font-mono text-zinc-900">₹{originalTotal.toLocaleString('en-IN')}</span>
             </div>

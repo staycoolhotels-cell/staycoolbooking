@@ -5,6 +5,8 @@ import { redirect } from 'next/navigation';
 import UserProfileInteractive from './components/UserProfileInteractive';
 import { calculateRefundAmount } from '@/lib/refund-policy';
 import { autoProcessCheckedInBookings } from '@/lib/booking-actions';
+import { createServiceClient } from '@/lib/supabase-server';
+import { getBookingPaymentSummary } from '@/lib/payment-summary';
 
 export default async function ProfilePage() {
   // Automatically process check-in bookings asynchronously in background without blocking page render
@@ -98,6 +100,20 @@ export default async function ProfilePage() {
   const rawBookings = bookingsRes.data;
   const bookingActivities = activitiesRes.data;
 
+  // Fetch payment_transfers for guest's bookings via service client to determine Full vs Partial COD
+  const guestBookingIds = (rawBookings || []).map((b: any) => b.id).filter(Boolean);
+  const transferByBookingId: Record<string, any> = {};
+  if (guestBookingIds.length > 0) {
+    const serviceClient = createServiceClient();
+    const { data: guestTransfers } = await serviceClient
+      .from('payment_transfers')
+      .select('booking_id, total_amount, transfer_status')
+      .in('booking_id', guestBookingIds);
+    (guestTransfers || []).forEach((pt: any) => {
+      if (pt.booking_id) transferByBookingId[pt.booking_id] = pt;
+    });
+  }
+
   const reviews = rawReviews?.map((rev: any) => ({
     ...rev,
     guestName: rev.reviewer?.name || 'Host',
@@ -155,6 +171,7 @@ export default async function ProfilePage() {
       guestName: resolvedGuestName,
       amenities: selectedAmenities,
       room_type: roomType,
+      payment_transfers: transferByBookingId[b.id] || null,
     };
   });
 
@@ -177,6 +194,8 @@ export default async function ProfilePage() {
     const resolvedGuestName = b.guest?.name || b.guestName || userData.name || user.user_metadata?.name || 'Valued Guest';
     const resolvedGuestEmail = b.guest?.email || user.email || '';
     const resolvedGuestPhone = b.guest?.phone || profile.phone || '';
+
+    const paymentSummary = getBookingPaymentSummary(b);
 
     return {
       id: b.id,
@@ -205,6 +224,10 @@ export default async function ProfilePage() {
       status: (b.status === 'confirmed' || b.status === 'checked_in' || b.status === 'completed') ? 'completed' : 
               (b.status === 'refunded' ? 'refunded' : 'pending'),
       paymentMethod: 'Razorpay',
+      paymentMode: paymentSummary.paymentMode,
+      paidPercentage: paymentSummary.paidPercentage,
+      paidOnlineAmount: paymentSummary.paidOnlineAmount,
+      remainingCodAmount: paymentSummary.remainingCodAmount,
       room_type: b.room_type,
       breakdown: {
         accommodation: bAccommodation,
