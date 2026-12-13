@@ -100,7 +100,8 @@ export interface FormData {
   longitude?: number;
   bulkBookingDiscount: number | string;
   newListingPromotion: boolean;
-  paymentOption: 'full_online' | 'partial_cod';
+  allowFullOnline: boolean;
+  allowPartialCod: boolean;
   advancePercentage: number;
 }
 
@@ -180,7 +181,8 @@ const AddPropertyModal = ({
     longitude: undefined,
     bulkBookingDiscount: 10, // Default 10%
     newListingPromotion: true,
-    paymentOption: 'partial_cod',
+    allowFullOnline: true,
+    allowPartialCod: true,
     advancePercentage: 25,
   });
   const [newCustomAmenity, setNewCustomAmenity] = useState('');
@@ -433,7 +435,19 @@ const AddPropertyModal = ({
         longitude: propertyToEdit.longitude,
         bulkBookingDiscount: (['Home Stay', 'Villa'].includes(propertyToEdit.tier || '') || initialRoomTypes.includes('Entire Resort') || initialRoomTypes.includes('Entire Apartment')) ? 0 : (propertyToEdit.bulk_booking_discount !== undefined && propertyToEdit.bulk_booking_discount !== null ? propertyToEdit.bulk_booking_discount : 10),
         newListingPromotion: Boolean((propertyToEdit.room_type_amenities as any)?._discounts?.newListingPromotion?.enabled),
-        paymentOption: (propertyToEdit.room_type_amenities as any)?._paymentOptions?.paymentOption === 'full_online' ? 'full_online' : 'partial_cod',
+        allowFullOnline: (() => {
+          const po = (propertyToEdit.room_type_amenities as any)?._paymentOptions;
+          if (po?.allowFullOnline !== undefined) return Boolean(po.allowFullOnline);
+          if (po?.paymentOption === 'full_online') return true;
+          if (po?.paymentOption === 'partial_cod') return false;
+          return true;
+        })(),
+        allowPartialCod: (() => {
+          const po = (propertyToEdit.room_type_amenities as any)?._paymentOptions;
+          if (po?.allowPartialCod !== undefined) return Boolean(po.allowPartialCod);
+          if (po?.paymentOption === 'full_online') return false;
+          return true;
+        })(),
         advancePercentage: Number((propertyToEdit.room_type_amenities as any)?._paymentOptions?.advancePercentage) || 25,
       });
       setDisabledFields({
@@ -504,7 +518,8 @@ const AddPropertyModal = ({
         longitude: undefined,
         bulkBookingDiscount: 10,
         newListingPromotion: true,
-        paymentOption: 'partial_cod',
+        allowFullOnline: true,
+        allowPartialCod: true,
         advancePercentage: 25,
       });
       setIsBulkDiscountEnabled(true);
@@ -2855,7 +2870,8 @@ const AddPropertyModal = ({
                   const advancePct = formData.advancePercentage || 25;
                   const advanceAmount = Math.round((previewPrice * advancePct) / 100);
                   const remainingAmount = Math.max(0, previewPrice - advanceAmount);
-                  const paymentOption = formData.paymentOption || 'partial_cod';
+                  const allowFullOnline = formData.allowFullOnline;
+                  const allowPartialCod = formData.allowPartialCod;
                   const previewLocation =
                     formData.city && formData.state
                       ? `${formData.city}, ${formData.state}`
@@ -2875,29 +2891,33 @@ const AddPropertyModal = ({
                                 <h4 className="text-base md:text-lg font-bold text-white">Payment Options</h4>
                               </div>
                               <p className="text-xs text-zinc-400">
-                                Choose how you want to receive payments for this property.
+                                Enable one or both payment options for guests booking this property.
                               </p>
                             </div>
 
                             <div className="space-y-3">
                               {/* Option 1: Full Amount (Online) */}
                               <div
-                                onClick={() => setFormData((prev) => ({ ...prev, paymentOption: 'full_online' }))}
+                                onClick={() =>
+                                  setFormData((prev) => {
+                                    // Keep at least one payment option enabled
+                                    if (prev.allowFullOnline && !prev.allowPartialCod) return prev;
+                                    return { ...prev, allowFullOnline: !prev.allowFullOnline };
+                                  })
+                                }
                                 className={`p-3.5 md:p-4 rounded-2xl border cursor-pointer transition-all ${
-                                  paymentOption === 'full_online'
+                                  allowFullOnline
                                     ? 'bg-sky-500/10 border-sky-500 ring-1 ring-sky-500/40'
                                     : 'bg-zinc-950/40 border-zinc-800 hover:border-zinc-700'
                                 }`}
                               >
                                 <div className="flex items-start gap-3">
                                   <span
-                                    className={`mt-0.5 w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 ${
-                                      paymentOption === 'full_online' ? 'border-sky-400' : 'border-zinc-600'
+                                    className={`mt-0.5 w-4 h-4 rounded-md border-2 flex items-center justify-center shrink-0 transition-colors ${
+                                      allowFullOnline ? 'bg-sky-500 border-sky-500' : 'border-zinc-600 bg-transparent'
                                     }`}
                                   >
-                                    {paymentOption === 'full_online' && (
-                                      <span className="w-2 h-2 rounded-full bg-sky-400" />
-                                    )}
+                                    {allowFullOnline && <Check className="w-3 h-3 text-white stroke-[3]" />}
                                   </span>
                                   <div className="p-2 rounded-xl bg-zinc-900 border border-zinc-800 text-sky-400 shrink-0">
                                     <CreditCard className="w-4 h-4" />
@@ -2913,22 +2933,26 @@ const AddPropertyModal = ({
 
                               {/* Option 2: Partial COD (Recommended) */}
                               <div
-                                onClick={() => setFormData((prev) => ({ ...prev, paymentOption: 'partial_cod' }))}
+                                onClick={() =>
+                                  setFormData((prev) => {
+                                    // Keep at least one payment option enabled
+                                    if (prev.allowPartialCod && !prev.allowFullOnline) return prev;
+                                    return { ...prev, allowPartialCod: !prev.allowPartialCod };
+                                  })
+                                }
                                 className={`p-3.5 md:p-4 rounded-2xl border cursor-pointer transition-all ${
-                                  paymentOption === 'partial_cod'
+                                  allowPartialCod
                                     ? 'bg-sky-500/10 border-sky-500 ring-1 ring-sky-500/40'
                                     : 'bg-zinc-950/40 border-zinc-800 hover:border-zinc-700'
                                 }`}
                               >
                                 <div className="flex items-start gap-3">
                                   <span
-                                    className={`mt-0.5 w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 ${
-                                      paymentOption === 'partial_cod' ? 'border-sky-400' : 'border-zinc-600'
+                                    className={`mt-0.5 w-4 h-4 rounded-md border-2 flex items-center justify-center shrink-0 transition-colors ${
+                                      allowPartialCod ? 'bg-sky-500 border-sky-500' : 'border-zinc-600 bg-transparent'
                                     }`}
                                   >
-                                    {paymentOption === 'partial_cod' && (
-                                      <span className="w-2 h-2 rounded-full bg-sky-400" />
-                                    )}
+                                    {allowPartialCod && <Check className="w-3 h-3 text-white stroke-[3]" />}
                                   </span>
                                   <div className="p-2 rounded-xl bg-zinc-900 border border-zinc-800 text-sky-400 shrink-0">
                                     <Wallet className="w-4 h-4" />
@@ -2944,7 +2968,7 @@ const AddPropertyModal = ({
                                       Guest pays a part online and the remaining at the property.
                                     </p>
 
-                                    {paymentOption === 'partial_cod' && (
+                                    {allowPartialCod && (
                                       <div
                                         onClick={(e) => e.stopPropagation()}
                                         className="mt-4 pt-3.5 border-t border-sky-500/20 flex flex-col gap-3"
@@ -2999,7 +3023,7 @@ const AddPropertyModal = ({
                           </div>
 
                           {/* Partial COD Refund Policy Details */}
-                          {paymentOption === 'partial_cod' && (
+                          {allowPartialCod && (
                             <div className="bg-zinc-900/50 border border-zinc-800 rounded-2xl md:rounded-3xl p-4 md:p-5 space-y-3">
                               <div className="flex items-center gap-2.5">
                                 <ShieldCheck className="w-4 h-4 text-sky-400 shrink-0" />
@@ -3085,8 +3109,20 @@ const AddPropertyModal = ({
                                   <span className="font-bold text-white">₹{previewPrice.toLocaleString('en-IN')}</span>
                                 </div>
 
-                                {paymentOption === 'partial_cod' && (
+                                {allowFullOnline && (
+                                  <div className="flex justify-between text-sky-400 font-semibold">
+                                    <span>Full Payment Online (100%)</span>
+                                    <span>₹{previewPrice.toLocaleString('en-IN')}</span>
+                                  </div>
+                                )}
+
+                                {allowPartialCod && (
                                   <>
+                                    {allowFullOnline && (
+                                      <div className="pt-1.5 mt-1.5 border-t border-zinc-800/80 text-[11px] font-semibold text-zinc-400">
+                                        Or with Partial COD:
+                                      </div>
+                                    )}
                                     <div className="flex justify-between text-sky-400 font-semibold">
                                       <span>Pay Online ({advancePct}%)</span>
                                       <span>₹{advanceAmount.toLocaleString('en-IN')}</span>
@@ -3097,16 +3133,9 @@ const AddPropertyModal = ({
                                     </div>
                                   </>
                                 )}
-
-                                {paymentOption === 'full_online' && (
-                                  <div className="flex justify-between text-sky-400 font-semibold">
-                                    <span>Pay Online (100%)</span>
-                                    <span>₹{previewPrice.toLocaleString('en-IN')}</span>
-                                  </div>
-                                )}
                               </div>
 
-                              {paymentOption === 'partial_cod' && (
+                              {allowPartialCod && (
                                 <div className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-2.5 flex items-start gap-2">
                                   <ShieldCheck className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
                                   <div className="text-[11px] leading-snug">
@@ -3139,7 +3168,7 @@ const AddPropertyModal = ({
                                 {formData.cancellationPolicy === 'Tiered'
                                   ? '10+ days before check-in: 100% refund, 5–9 days: 70%, 2–4 days: 50%, <2 days: 30%'
                                   : 'Cancel before check-in for a 70% refund (100% with Free Cancellation Protection)'}
-                                {paymentOption === 'partial_cod' ? ' (excluding the non-refundable advance).' : '.'}
+                                {allowPartialCod ? ' (excluding the non-refundable advance).' : '.'}
                               </p>
                             </div>
                           </div>

@@ -1049,11 +1049,12 @@ const HostDashboardInteractive = ({
               },
             },
             _paymentOptions: {
-              paymentOption: formData.paymentOption || 'partial_cod',
-              advancePercentage:
-                (formData.paymentOption || 'partial_cod') === 'partial_cod'
-                  ? Number(formData.advancePercentage) || 25
-                  : 0,
+              allowFullOnline: Boolean(formData.allowFullOnline),
+              allowPartialCod: Boolean(formData.allowPartialCod),
+              paymentOption: formData.allowPartialCod ? 'partial_cod' : 'full_online',
+              advancePercentage: formData.allowPartialCod
+                ? Number(formData.advancePercentage) || 25
+                : 0,
             },
           },
           room_type_counts: finalRoomTypeCounts,
@@ -1152,11 +1153,12 @@ const HostDashboardInteractive = ({
                 },
               },
               _paymentOptions: {
-                paymentOption: formData.paymentOption || 'partial_cod',
-                advancePercentage:
-                  (formData.paymentOption || 'partial_cod') === 'partial_cod'
-                    ? Number(formData.advancePercentage) || 25
-                    : 0,
+                allowFullOnline: Boolean(formData.allowFullOnline),
+                allowPartialCod: Boolean(formData.allowPartialCod),
+                paymentOption: formData.allowPartialCod ? 'partial_cod' : 'full_online',
+                advancePercentage: formData.allowPartialCod
+                  ? Number(formData.advancePercentage) || 25
+                  : 0,
               },
             },
             room_type_counts: finalRoomTypeCounts,
