@@ -556,49 +556,6 @@ const Step3_Payment = ({ bookingCart, filters, verificationData, onNext, onBack 
             </div>
           )}
 
-          {/* New Filler Section: Property Highlights & Rules */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6">
-            <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/5 hover:bg-white/[0.05] transition-all group">
-              <h3 className="text-xs font-black uppercase tracking-[0.2em] text-sky-400 mb-3 flex items-center gap-2">
-                <Icon name="InformationCircleIcon" size={14} />
-                House Rules
-              </h3>
-              <ul className="space-y-2">
-                {[
-                  `Check-in: After ${property?.check_in_time || '12:00 PM'}`,
-                  `Check-out: Before ${property?.check_out_time || '11:00 AM'}`,
-                  'No smoking inside the property',
-                  'Pets are subject to approval'
-                ].map((rule, i) => (
-                  <li key={i} className="flex items-center gap-2 text-[11px] text-text-secondary group-hover:text-text-primary transition-colors">
-                    <div className="w-1 h-1 bg-sky-500 rounded-full" />
-                    {rule}
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/5 hover:bg-white/[0.05] transition-all group">
-              <h3 className="text-xs font-black uppercase tracking-[0.2em] text-purple-400 mb-3 flex items-center gap-2">
-                <Icon name="ShieldCheckIcon" size={14} />
-                Stay Safe
-              </h3>
-              <ul className="space-y-2">
-                {[
-                  'Verified Host & Property',
-                  '24/7 Support available',
-                  'Secure payment gateway',
-                  'Flexible cancellation options'
-                ].map((item, i) => (
-                  <li key={i} className="flex items-center gap-2 text-[11px] text-text-secondary group-hover:text-text-primary transition-colors">
-                    <Icon name="CheckIcon" size={12} className="text-purple-400" />
-                    {item}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
-
           {/* Cancellation Policy Section */}
           <div className="mt-4 p-4 rounded-2xl bg-white/[0.03] border border-white/5 hover:bg-white/[0.05] transition-all">
             <div className="flex items-center justify-between mb-3">
