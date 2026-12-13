@@ -405,8 +405,6 @@ const BookingCard = ({ booking, onAction }: BookingCardProps) => {
       const resolvedGuestEmail = (booking.guest as any)?.email || (booking as any)?.guestEmail || '';
       const resolvedGuestPhone = (booking.guest as any)?.phone || (booking as any)?.guestPhone || '';
 
-      const paymentSummary = getBookingPaymentSummary(booking);
-
       const transactionData = {
         id: booking.id,
         invoice_id: booking.id.slice(0, 8).toUpperCase(),
