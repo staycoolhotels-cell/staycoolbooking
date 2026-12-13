@@ -757,11 +757,10 @@ const Step3_Payment = ({ bookingCart, filters, verificationData, onNext, onBack 
               {allowFullOnline && (
                 <div
                   onClick={() => setSelectedPaymentOption('full_online')}
-                  className={`p-4 rounded-2xl border-2 cursor-pointer transition-all flex flex-col justify-between gap-3 ${
-                    selectedPaymentOption === 'full_online'
-                      ? 'bg-emerald-500/10 border-emerald-500 shadow-[0_0_20px_rgba(16,185,129,0.12)]'
-                      : 'bg-zinc-950/50 border-zinc-800 hover:border-zinc-700'
-                  }`}
+                  className={`p-4 rounded-2xl border-2 cursor-pointer transition-all flex flex-col justify-between gap-3 ${selectedPaymentOption === 'full_online'
+                    ? 'bg-emerald-500/10 border-emerald-500 shadow-[0_0_20px_rgba(16,185,129,0.12)]'
+                    : 'bg-zinc-950/50 border-zinc-800 hover:border-zinc-700'
+                    }`}
                 >
                   <div className="flex items-start justify-between gap-2.5">
                     <div className="flex items-start gap-3 min-w-0">
@@ -780,9 +779,8 @@ const Step3_Payment = ({ bookingCart, filters, verificationData, onNext, onBack 
                     </div>
 
                     <span
-                      className={`mt-0.5 w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${
-                        selectedPaymentOption === 'full_online' ? 'border-emerald-400' : 'border-zinc-600'
-                      }`}
+                      className={`mt-0.5 w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${selectedPaymentOption === 'full_online' ? 'border-emerald-400' : 'border-zinc-600'
+                        }`}
                     >
                       {selectedPaymentOption === 'full_online' && (
                         <span className="w-2.5 h-2.5 rounded-full bg-emerald-400" />
@@ -809,11 +807,10 @@ const Step3_Payment = ({ bookingCart, filters, verificationData, onNext, onBack 
               {allowPartialCod && (
                 <div
                   onClick={() => setSelectedPaymentOption('partial_cod')}
-                  className={`p-4 rounded-2xl border-2 cursor-pointer transition-all flex flex-col justify-between gap-3 ${
-                    selectedPaymentOption === 'partial_cod'
-                      ? 'bg-amber-500/10 border-amber-500 shadow-[0_0_20px_rgba(245,158,11,0.12)]'
-                      : 'bg-zinc-950/50 border-zinc-800 hover:border-zinc-700'
-                  }`}
+                  className={`p-4 rounded-2xl border-2 cursor-pointer transition-all flex flex-col justify-between gap-3 ${selectedPaymentOption === 'partial_cod'
+                    ? 'bg-amber-500/10 border-amber-500 shadow-[0_0_20px_rgba(245,158,11,0.12)]'
+                    : 'bg-zinc-950/50 border-zinc-800 hover:border-zinc-700'
+                    }`}
                 >
                   <div className="flex items-start justify-between gap-2.5">
                     <div className="flex items-start gap-3 min-w-0">
@@ -832,9 +829,163 @@ const Step3_Payment = ({ bookingCart, filters, verificationData, onNext, onBack 
                     </div>
 
                     <span
-                      className={`mt-0.5 w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${
-                        selectedPaymentOption === 'partial_cod' ? 'border-amber-400' : 'border-zinc-600'
-                      }`}
+                      className={`mt-0.5 w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${selectedPaymentOption === 'partial_cod' ? 'border-amber-400' : 'border-zinc-600'
+                        }`}
+                    >
+                      {selectedPaymentOption === 'partial_cod' && (
+                        <span className="w-2.5 h-2.5 rounded-full bg-amber-400" />
+                      )}
+                    </span>
+                  </div>
+
+                  <div className="space-y-2">
+                    <div className="rounded-xl bg-amber-500/10 border border-amber-500/20 p-2.5 space-y-1">
+                      <div className="flex items-center justify-between gap-2 text-xs">
+                        <span className="flex items-center gap-1.5 text-zinc-200 font-medium">
+                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                          Pay Online ({advancePercentage}%)
+                        </span>
+                        <span className="font-bold text-white">₹{advanceAmount.toLocaleString('en-IN')}</span>
+                      </div>
+                      <div className="flex items-center justify-between gap-2 text-xs">
+                        <span className="flex items-center gap-1.5 text-zinc-200 font-medium">
+                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                          Pay at Property ({100 - advancePercentage}%)
+                        </span>
+                        <span className="font-bold text-white">₹{remainingCodAmount.toLocaleString('en-IN')}</span>
+                      </div>
+                    </div>
+
+                    {selectedPaymentOption === 'partial_cod' && (
+                      <p className="text-[11px] text-amber-300/90 leading-snug">
+                        Note: ₹{advanceAmount.toLocaleString('en-IN')} advance is non-refundable on guest cancellation, except in special cases.
+                      </p>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div className="mt-6 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+            <button
+              type="button"
+              onClick={onBack}
+              disabled={loading}
+              className="px-5 py-3 bg-muted/60 text-text-primary rounded-xl font-semibold disabled:opacity-50 text-sm"
+            >
+              Back
+            </button>
+            <button
+              onClick={handleInitiatePayment}
+              disabled={loading || loadingRooms}
+              className="flex-1 px-6 py-3 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white rounded-xl font-bold flex items-center justify-center gap-2 disabled:opacity-50 text-sm shadow-lg shadow-blue-600/20 transition-all"
+            >
+              {(loading || loadingRooms) ? (
+                <Loader2 className="animate-spin h-4 w-4" />
+              ) : (
+                <CalendarCheck className="w-4 h-4" />
+              )}
+              <span>
+                Confirm Booking • Pay ₹{payableNow.toLocaleString('en-IN')}
+              </span>
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          </div>
+          {/* Choose Your Payment Option */}
+          <div className="mt-6 rounded-2xl border border-zinc-800 bg-zinc-900/60 overflow-hidden">
+            {/* Header Bar */}
+            <div className="bg-gradient-to-r from-blue-900 via-blue-800 to-indigo-900 px-4 py-3.5 flex items-center gap-3">
+              <div className="p-2 rounded-xl bg-white/10 border border-white/15 text-white shrink-0">
+                <CreditCard className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="text-base font-bold text-white leading-tight">Choose Your Payment Option</h3>
+                <p className="text-xs text-blue-100/80 mt-0.5">
+                  Select how you would like to pay for your booking.
+                </p>
+              </div>
+            </div>
+
+            <div className={`p-4 grid grid-cols-1 ${allowFullOnline && allowPartialCod ? 'md:grid-cols-2' : ''} gap-3.5`}>
+              {/* Option 1: Full Online Payment */}
+              {allowFullOnline && (
+                <div
+                  onClick={() => setSelectedPaymentOption('full_online')}
+                  className={`p-4 rounded-2xl border-2 cursor-pointer transition-all flex flex-col justify-between gap-3 ${selectedPaymentOption === 'full_online'
+                      ? 'bg-emerald-500/10 border-emerald-500 shadow-[0_0_20px_rgba(16,185,129,0.12)]'
+                      : 'bg-zinc-950/50 border-zinc-800 hover:border-zinc-700'
+                    }`}
+                >
+                  <div className="flex items-start justify-between gap-2.5">
+                    <div className="flex items-start gap-3 min-w-0">
+                      <div className="relative p-2.5 rounded-xl bg-blue-500/15 border border-blue-500/30 text-blue-400 shrink-0">
+                        <CreditCard className="w-5 h-5" />
+                        <span className="absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow">
+                          <CheckCircle2 className="w-3 h-3" />
+                        </span>
+                      </div>
+                      <div className="min-w-0">
+                        <h4 className="text-sm sm:text-base font-bold text-white leading-snug">Full Online Payment</h4>
+                        <p className="text-xs text-zinc-400 mt-0.5">
+                          Pay the full booking amount securely online.
+                        </p>
+                      </div>
+                    </div>
+
+                    <span
+                      className={`mt-0.5 w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${selectedPaymentOption === 'full_online' ? 'border-emerald-400' : 'border-zinc-600'
+                        }`}
+                    >
+                      {selectedPaymentOption === 'full_online' && (
+                        <span className="w-2.5 h-2.5 rounded-full bg-emerald-400" />
+                      )}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2 pt-3 border-t border-white/10">
+                    <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-[11px] font-semibold text-emerald-300">
+                      <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                      <span>100% Secure</span>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span className="text-lg font-black text-white">₹{total.toLocaleString('en-IN')}</span>
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-600 text-white text-[11px] font-bold shadow-sm">
+                        Pay Now <ArrowRight className="w-3 h-3" />
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Option 2: Partial Payment + COD */}
+              {allowPartialCod && (
+                <div
+                  onClick={() => setSelectedPaymentOption('partial_cod')}
+                  className={`p-4 rounded-2xl border-2 cursor-pointer transition-all flex flex-col justify-between gap-3 ${selectedPaymentOption === 'partial_cod'
+                      ? 'bg-amber-500/10 border-amber-500 shadow-[0_0_20px_rgba(245,158,11,0.12)]'
+                      : 'bg-zinc-950/50 border-zinc-800 hover:border-zinc-700'
+                    }`}
+                >
+                  <div className="flex items-start justify-between gap-2.5">
+                    <div className="flex items-start gap-3 min-w-0">
+                      <div className="relative p-2.5 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-400 shrink-0">
+                        <Wallet className="w-5 h-5" />
+                        <span className="absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-zinc-900 border border-amber-400 text-amber-400 flex items-center justify-center">
+                          <Clock className="w-2.5 h-2.5" />
+                        </span>
+                      </div>
+                      <div className="min-w-0">
+                        <h4 className="text-sm sm:text-base font-bold text-white leading-snug">Partial Payment + COD</h4>
+                        <p className="text-xs text-zinc-400 mt-0.5">
+                          Pay a small advance online and the remaining at the property.
+                        </p>
+                      </div>
+                    </div>
+
+                    <span
+                      className={`mt-0.5 w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${selectedPaymentOption === 'partial_cod' ? 'border-amber-400' : 'border-zinc-600'
+                        }`}
                     >
                       {selectedPaymentOption === 'partial_cod' && (
                         <span className="w-2.5 h-2.5 rounded-full bg-amber-400" />
