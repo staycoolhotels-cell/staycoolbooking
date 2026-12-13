@@ -804,29 +804,6 @@ const Step3_Payment = ({ bookingCart, filters, verificationData, onNext, onBack 
             </div>
           )}
 
-          {/* Cancellation Policy Quick Info in Summary */}
-          <div className="mt-4 pt-3 border-t border-white/10 space-y-1.5">
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold text-text-primary flex items-center gap-1.5">
-                <Icon name="ShieldCheckIcon" size={13} className="text-rose-400" />
-                Cancellation Policy
-              </span>
-              <a
-                href="/cancellation"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-[10px] font-semibold text-sky-400 hover:underline flex items-center gap-0.5"
-              >
-                Details <Icon name="ArrowTopRightOnSquareIcon" size={9} />
-              </a>
-            </div>
-            <p className="text-[10px] text-text-secondary leading-relaxed">
-              {isTieredPolicy
-                ? 'Tiered policy: 100% (10+ d), 70% (5-9 d), 50% (2-4 d), 30% (<2 d), or 100% with Free Cancellation (₹70).'
-                : '100% refund with Free Cancellation (₹70) or 70% refund standard before check-in. No-Show bookings are non-refundable.'}
-            </p>
-          </div>
-
           {total > 100000 && (
             <>
               <div className="border-t border-border-secondary my-4"></div>
