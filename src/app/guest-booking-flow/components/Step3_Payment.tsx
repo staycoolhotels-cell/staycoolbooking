@@ -943,14 +943,14 @@ const Step3_Payment = ({ bookingCart, filters, verificationData, onNext, onBack 
                   </span>
                 </div>
 
-                <div className="flex items-center justify-between gap-3 pt-3 border-t border-white/10">
-                  <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-[11px] font-semibold text-emerald-300">
+                <div className="flex flex-wrap items-center justify-between gap-2.5 pt-3 border-t border-white/10">
+                  <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-[11px] font-semibold text-emerald-300 whitespace-nowrap">
                     <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                    <span>100% Secure Payments</span>
+                    <span>100% Secure</span>
                   </div>
-                  <div className="flex items-center gap-2.5 shrink-0">
-                    <span className="text-xl font-black text-white">₹{total.toLocaleString('en-IN')}</span>
-                    <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-emerald-600 text-white text-xs font-bold shadow-sm">
+                  <div className="flex items-center gap-2 shrink-0 ml-auto">
+                    <span className="text-lg sm:text-xl font-black text-white">₹{total.toLocaleString('en-IN')}</span>
+                    <span className="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1 rounded-full bg-emerald-600 text-white text-xs font-bold shadow-sm whitespace-nowrap">
                       Pay Now <ArrowRight className="w-3.5 h-3.5" />
                     </span>
                   </div>
