@@ -4,6 +4,7 @@ import { razorpay } from '@/lib/razorpay';
 import { differenceInDays, startOfDay } from 'date-fns';
 import { calculateRefundDistribution } from '@/lib/refund-policy';
 import { sendTargetedNotification } from '@/lib/activity-actions';
+import { getBookingPaymentSummary } from '@/lib/payment-summary';
 
 export async function POST(req: Request) {
     try {
@@ -57,6 +58,13 @@ export async function POST(req: Request) {
 
 
         const propertyPolicy = (booking as any).cancellation_policy || (booking.property as any)?.cancellation_policy || 'Standard';
+        const paymentSummary = getBookingPaymentSummary({
+            total_price: totalPrice,
+            payment_transfers: booking.payment_transfer,
+        });
+        const distributionBaseAmount = paymentSummary.isPartialCod
+            ? paymentSummary.paidOnlineAmount
+            : totalPrice;
 
         const { 
             guestRefundAmount, 
@@ -65,14 +73,15 @@ export async function POST(req: Request) {
             hostSharePercent: hostChargePercent,
             guestRefundPercent
         } = calculateRefundDistribution(
-            totalPrice,
+            distributionBaseAmount,
             booking.check_in,
             now,
             booking.created_at,
             booking.has_free_cancellation,
             Number(booking.free_cancellation_fee || 0),
             undefined,
-            propertyPolicy
+            propertyPolicy,
+            paymentSummary.isPartialCod
         );
 
         // 3. Initiate Razorpay Refunds / Reversals

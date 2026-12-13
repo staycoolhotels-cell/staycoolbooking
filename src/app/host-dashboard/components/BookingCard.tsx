@@ -162,15 +162,17 @@ const BookingCard = ({ booking, onAction }: BookingCardProps) => {
     if (booking.status === 'cancelled') {
       const cancelDate = booking.cancelled_at ? new Date(booking.cancelled_at) : new Date(booking.created_at || Date.now());
       const propPolicy = (booking as any).cancellation_policy || (booking.properties as any)?.cancellation_policy || 'Standard';
+      const cardPaymentSummary = getBookingPaymentSummary(booking);
       const dist = calculateRefundDistribution(
-        totalAmount,
+        cardPaymentSummary.isPartialCod ? cardPaymentSummary.paidOnlineAmount : totalAmount,
         booking.check_in,
         cancelDate,
         booking.created_at,
         booking.has_free_cancellation,
         freeCancellationFee,
         undefined,
-        propPolicy
+        propPolicy,
+        cardPaymentSummary.isPartialCod
       );
       hostPenaltyShare = dist.hostShare;
     }
@@ -382,17 +384,19 @@ const BookingCard = ({ booking, onAction }: BookingCardProps) => {
       }
       const cancelDateObj = booking.cancelled_at ? new Date(booking.cancelled_at) : new Date(booking.created_at || Date.now());
       const propPolicy = (booking as any).cancellation_policy || (booking.properties as any)?.cancellation_policy || 'Standard';
+      const paymentSummary = getBookingPaymentSummary(booking);
       const computedRefund = calculateRefundDistribution(
-        Number(booking.total_price || 0),
+        paymentSummary.isPartialCod ? paymentSummary.paidOnlineAmount : Number(booking.total_price || 0),
         booking.check_in,
         cancelDateObj,
         booking.created_at,
         booking.has_free_cancellation,
         booking.free_cancellation_fee || 0,
         undefined,
-        propPolicy
+        propPolicy,
+        paymentSummary.isPartialCod
       );
-      const refundAmount = (booking as any).refund_amount || computedRefund.guestRefundAmount || 0;
+      const refundAmount = paymentSummary.isPartialCod ? 0 : ((booking as any).refund_amount || computedRefund.guestRefundAmount || 0);
 
       const hostPayout = hostPricing?.hostPayout !== undefined ? hostPricing.hostPayout : Math.max(0, Math.round(Number(booking.total_price || 0) * 0.9));
       const adminCommission = Math.max(0, Number(booking.total_price || 0) - hostPayout);

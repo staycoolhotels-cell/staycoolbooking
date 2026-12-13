@@ -208,7 +208,17 @@ export default async function ProfilePage() {
       propertyName: b.properties?.title || 'Property',
       hostName: 'StayCool Host',
       amount: isCancelledOrRefunded
-        ? calculateRefundAmount(bTotalPrice, b.check_in, b.cancelled_at || b.created_at, b.created_at, b.has_free_cancellation)
+        ? calculateRefundAmount(
+            paymentSummary.isPartialCod ? paymentSummary.paidOnlineAmount : bTotalPrice,
+            b.check_in,
+            b.cancelled_at || b.created_at,
+            b.created_at,
+            b.has_free_cancellation,
+            Number(b.free_cancellation_fee || 0),
+            undefined,
+            b.cancellation_policy || b.properties?.cancellation_policy || 'Standard',
+            paymentSummary.isPartialCod
+          )
         : bTotalPrice,
       serviceFee: bServiceFee,
       date: new Date(b.created_at).toLocaleDateString('en-IN', { day: '2-digit', month: '2-digit', year: 'numeric' }),

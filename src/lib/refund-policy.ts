@@ -99,8 +99,35 @@ export function calculateRefundDistribution(
   hasFreeCancellation: any = false,
   platformFee: number = 0,
   explicitServiceFee?: number,
-  cancellationPolicyType: string = 'Standard'
+  cancellationPolicyType: string = 'Standard',
+  isPartialCod: boolean = false
 ) {
+  // Partial COD Rule:
+  // Advance amount (30%, 40%, or 50%) is strictly non-refundable (0% refund to guest).
+  // On cancellation, the paid advance is split 50/50 between Host and Admin.
+  if (isPartialCod) {
+    const paidAdvance = Math.max(0, Number(totalPrice) || 0);
+    const daysBeforeCheckIn = differenceInDays(startOfDay(new Date(checkInDate)), startOfDay(new Date(cancellationDate)));
+    const hostShare = Math.round(paidAdvance / 2);
+    const adminShare = paidAdvance - hostShare;
+
+    return {
+      guestRefundAmount: 0,
+      hostShare,
+      adminShare,
+      totalRetained: paidAdvance,
+      guestRefundPercent: 0,
+      appliedPolicy: 'Partial COD Advance (Non-Refundable · 50/50 Split)',
+      daysBeforeCheckIn,
+      basePrice: paidAdvance,
+      platformFee: 0,
+      adminPlatformFee: 0,
+      hostPlatformFeeShare: 0,
+      commissionAmount: adminShare,
+      netRefundablePool: paidAdvance,
+      hostSharePercent: paidAdvance > 0 ? 50 : 0,
+    };
+  }
   const isFreeCancellationActive =
     hasFreeCancellation === true ||
     hasFreeCancellation === 1 ||
@@ -158,7 +185,8 @@ export function calculateRefundAmount(
   hasFreeCancellation: any = false,
   platformFee: number = 0,
   explicitServiceFee?: number,
-  cancellationPolicyType: string = 'Standard'
+  cancellationPolicyType: string = 'Standard',
+  isPartialCod: boolean = false
 ) {
   const result = calculateRefundDistribution(
     totalPrice,
@@ -168,7 +196,8 @@ export function calculateRefundAmount(
     hasFreeCancellation,
     platformFee,
     explicitServiceFee,
-    cancellationPolicyType
+    cancellationPolicyType,
+    isPartialCod
   );
   return result.guestRefundAmount;
 }

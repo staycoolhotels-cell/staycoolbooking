@@ -73,18 +73,22 @@ const BookingDetailsModal = ({ booking, transactions = [], onClose, onStatusChan
     const cancelDateObj = booking.cancelled_at ? new Date(booking.cancelled_at) : new Date(booking.created_at || Date.now());
     const resolvedPolicy = (booking as any).cancellation_policy || booking.properties?.cancellation_policy || 'Standard';
     const isTieredPolicy = resolvedPolicy.toLowerCase().includes('tier');
+    const modalPaymentSummary = getBookingPaymentSummary(booking);
     const computedRefund = calculateRefundDistribution(
-        Number(booking.total_price || 0),
+        modalPaymentSummary.isPartialCod ? modalPaymentSummary.paidOnlineAmount : Number(booking.total_price || 0),
         booking.check_in,
         cancelDateObj,
         booking.created_at,
         booking.has_free_cancellation,
         booking.free_cancellation_fee || 0,
         undefined,
-        resolvedPolicy
+        resolvedPolicy,
+        modalPaymentSummary.isPartialCod
     );
     const refundTransaction = transactions.find(t => t.id === booking.id && t.type === 'refund');
-    const refundAmount = (booking as any).refund_amount || refundTransaction?.amount || computedRefund.guestRefundAmount || 0;
+    const refundAmount = modalPaymentSummary.isPartialCod
+        ? 0
+        : ((booking as any).refund_amount || refundTransaction?.amount || computedRefund.guestRefundAmount || 0);
     const refundStatus = (booking as any).refund_status || refundTransaction?.status || 'pending';
 
     const getPropertyImage = (prop: Partial<Property>) => {
