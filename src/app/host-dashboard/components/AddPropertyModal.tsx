@@ -100,7 +100,7 @@ export interface FormData {
   longitude?: number;
   bulkBookingDiscount: number | string;
   newListingPromotion: boolean;
-  paymentOption: 'full_online' | 'partial_cod' | 'pay_at_property';
+  paymentOption: 'full_online' | 'partial_cod';
   advancePercentage: number;
 }
 
@@ -433,7 +433,7 @@ const AddPropertyModal = ({
         longitude: propertyToEdit.longitude,
         bulkBookingDiscount: (['Home Stay', 'Villa'].includes(propertyToEdit.tier || '') || initialRoomTypes.includes('Entire Resort') || initialRoomTypes.includes('Entire Apartment')) ? 0 : (propertyToEdit.bulk_booking_discount !== undefined && propertyToEdit.bulk_booking_discount !== null ? propertyToEdit.bulk_booking_discount : 10),
         newListingPromotion: Boolean((propertyToEdit.room_type_amenities as any)?._discounts?.newListingPromotion?.enabled),
-        paymentOption: ((propertyToEdit.room_type_amenities as any)?._paymentOptions?.paymentOption as 'full_online' | 'partial_cod' | 'pay_at_property') || 'partial_cod',
+        paymentOption: (propertyToEdit.room_type_amenities as any)?._paymentOptions?.paymentOption === 'full_online' ? 'full_online' : 'partial_cod',
         advancePercentage: Number((propertyToEdit.room_type_amenities as any)?._paymentOptions?.advancePercentage) || 25,
       });
       setDisabledFields({
@@ -2947,7 +2947,7 @@ const AddPropertyModal = ({
                                     {paymentOption === 'partial_cod' && (
                                       <div
                                         onClick={(e) => e.stopPropagation()}
-                                        className="mt-4 pt-3.5 border-t border-sky-500/20 grid grid-cols-1 sm:grid-cols-2 gap-3"
+                                        className="mt-4 pt-3.5 border-t border-sky-500/20 flex flex-col gap-3"
                                       >
                                         <div>
                                           <label className="block text-xs font-semibold text-zinc-300 mb-1.5">
@@ -2961,7 +2961,7 @@ const AddPropertyModal = ({
                                                 advancePercentage: Number(e.target.value),
                                               }))
                                             }
-                                            className="w-full bg-zinc-950 border border-zinc-700 focus:border-sky-500 rounded-xl px-3 py-2.5 text-sm font-semibold text-white outline-none"
+                                            className="w-full sm:max-w-xs bg-zinc-950 border border-zinc-700 focus:border-sky-500 rounded-xl px-3 py-2.5 text-sm font-semibold text-white outline-none"
                                           >
                                             {[10, 20, 25, 30, 50].map((pct) => {
                                               const amt = Math.round((previewPrice * pct) / 100);
@@ -2974,13 +2974,13 @@ const AddPropertyModal = ({
                                           </select>
                                         </div>
 
-                                        <div className="bg-zinc-950/70 border border-sky-500/20 rounded-xl p-3">
-                                          <p className="text-[11px] font-bold text-zinc-200 mb-1.5">
+                                        <div className="w-full bg-zinc-950/70 border border-sky-500/20 rounded-xl p-3.5">
+                                          <p className="text-xs font-bold text-zinc-200 mb-1.5">
                                             Refund Policy for Advance Payment
                                           </p>
-                                          <div className="flex items-start gap-2">
+                                          <div className="flex items-start gap-2.5">
                                             <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                                            <div className="text-[11px] leading-relaxed text-zinc-400">
+                                            <div className="text-xs leading-relaxed text-zinc-400">
                                               <p className="font-semibold text-zinc-200">
                                                 Advance amount is non-refundable.
                                               </p>
@@ -2992,37 +2992,6 @@ const AddPropertyModal = ({
                                         </div>
                                       </div>
                                     )}
-                                  </div>
-                                </div>
-                              </div>
-
-                              {/* Option 3: Pay at Property */}
-                              <div
-                                onClick={() => setFormData((prev) => ({ ...prev, paymentOption: 'pay_at_property' }))}
-                                className={`p-3.5 md:p-4 rounded-2xl border cursor-pointer transition-all ${
-                                  paymentOption === 'pay_at_property'
-                                    ? 'bg-sky-500/10 border-sky-500 ring-1 ring-sky-500/40'
-                                    : 'bg-zinc-950/40 border-zinc-800 hover:border-zinc-700'
-                                }`}
-                              >
-                                <div className="flex items-start gap-3">
-                                  <span
-                                    className={`mt-0.5 w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 ${
-                                      paymentOption === 'pay_at_property' ? 'border-sky-400' : 'border-zinc-600'
-                                    }`}
-                                  >
-                                    {paymentOption === 'pay_at_property' && (
-                                      <span className="w-2 h-2 rounded-full bg-sky-400" />
-                                    )}
-                                  </span>
-                                  <div className="p-2 rounded-xl bg-zinc-900 border border-zinc-800 text-sky-400 shrink-0">
-                                    <Home className="w-4 h-4" />
-                                  </div>
-                                  <div className="min-w-0">
-                                    <p className="text-sm font-bold text-white">Pay at Property</p>
-                                    <p className="text-xs text-zinc-400 mt-0.5">
-                                      Guest pays the full amount when they check-in.
-                                    </p>
                                   </div>
                                 </div>
                               </div>
@@ -3132,13 +3101,6 @@ const AddPropertyModal = ({
                                 {paymentOption === 'full_online' && (
                                   <div className="flex justify-between text-sky-400 font-semibold">
                                     <span>Pay Online (100%)</span>
-                                    <span>₹{previewPrice.toLocaleString('en-IN')}</span>
-                                  </div>
-                                )}
-
-                                {paymentOption === 'pay_at_property' && (
-                                  <div className="flex justify-between text-emerald-400 font-semibold">
-                                    <span>Pay at Property (100%)</span>
                                     <span>₹{previewPrice.toLocaleString('en-IN')}</span>
                                   </div>
                                 )}
