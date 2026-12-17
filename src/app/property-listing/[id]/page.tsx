@@ -390,6 +390,7 @@ export default async function PropertyListingPage({ params }: { params: Promise<
         roomTypeWeekendPrices: property.room_type_weekend_prices || {},
         roomTypeSpecs: (property as any).room_type_specs || (property.room_type_amenities as any)?._specs || {},
         discounts: (property.room_type_amenities as any)?._discounts || (property as any)?.discounts || null,
+        couplesFriendly: Boolean((property.room_type_amenities as any)?._couplesFriendly),
     };
 
     const jsonLd = {

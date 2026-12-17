@@ -110,9 +110,8 @@ const PropertyDescription = ({
       {couplesFriendly && (
         <motion.div
           initial={{ opacity: 0, y: 12 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: '-50px' }}
-          transition={{ duration: 0.4 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.35 }}
           className="w-full rounded-2xl bg-[#dcfce7] border-2 border-[#16a34a] px-4 py-3 flex flex-wrap items-center justify-between gap-3 shadow-md shadow-emerald-950/20"
         >
         <div className="flex items-center gap-3">

@@ -357,7 +357,10 @@ const PropertyListingInteractive = ({ propertyData }: PropertyListingInteractive
                 checkInTime={propertyData.checkInTime}
                 checkOutTime={propertyData.checkOutTime}
                 roomTypeCounts={propertyData.roomTypeCounts}
-                couplesFriendly={Boolean((propertyData.roomTypeAmenities as any)?._couplesFriendly)}
+                couplesFriendly={Boolean(
+                  (propertyData as any).couplesFriendly ??
+                  (propertyData.roomTypeAmenities as any)?._couplesFriendly
+                )}
               />
 
               <AmenitiesSection 
