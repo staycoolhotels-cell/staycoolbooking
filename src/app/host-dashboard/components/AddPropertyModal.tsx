@@ -1698,7 +1698,7 @@ const AddPropertyModal = ({
                     <h4 className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">Timing Protocol</h4>
                   </div>
                   
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                     {/* Check-in Card */}
                     <div className="relative group">
                       <div className="absolute inset-0 bg-gradient-to-br from-sky-500/5 to-transparent rounded-xl opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none" />
@@ -1743,6 +1743,39 @@ const AddPropertyModal = ({
                           </div>
                         </div>
                       </div>
+                    </div>
+
+                    {/* Unmarried Couples Allowed Toggle */}
+                    <div
+                      className={`relative p-3 md:p-4 rounded-xl border transition-all flex items-center justify-between gap-3 ${
+                        formData.unmarriedCouplesAllowed
+                          ? 'bg-emerald-950/40 border-emerald-500/40'
+                          : 'bg-zinc-800/30 border-zinc-700/50 hover:border-emerald-500/30'
+                      }`}
+                    >
+                      <div className="min-w-0">
+                        <span className="block text-[9px] font-black text-emerald-400 uppercase tracking-[0.18em] mb-1">
+                          Unmarried Couples
+                        </span>
+                        <span className="block text-xs font-bold text-white truncate">
+                          {formData.unmarriedCouplesAllowed ? 'Allowed' : 'Not Allowed'}
+                        </span>
+                      </div>
+
+                      <label className="relative inline-flex items-center cursor-pointer shrink-0">
+                        <input
+                          type="checkbox"
+                          className="sr-only peer"
+                          checked={Boolean(formData.unmarriedCouplesAllowed)}
+                          onChange={(e) =>
+                            setFormData((prev) => ({
+                              ...prev,
+                              unmarriedCouplesAllowed: e.target.checked,
+                            }))
+                          }
+                        />
+                        <div className="w-11 h-6 bg-zinc-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-zinc-400 after:border-zinc-600 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-500 peer-checked:after:bg-white peer-checked:after:border-white shadow-inner"></div>
+                      </label>
                     </div>
                   </div>
                 </div>
@@ -2356,43 +2389,6 @@ const AddPropertyModal = ({
                     })}
                   </div>
                 )}
-
-                {/* Unmarried Couples Allowed Toggle */}
-                <div
-                  className={`relative overflow-hidden rounded-2xl p-4 border transition-all duration-300 max-w-sm ${
-                    formData.unmarriedCouplesAllowed
-                      ? 'bg-gradient-to-br from-emerald-950/60 via-zinc-900/95 to-emerald-900/30 border-emerald-500/40 shadow-[0_8px_30px_rgba(16,185,129,0.12)]'
-                      : 'bg-zinc-800/50 border-zinc-700/50'
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-3">
-                    <div>
-                      <span className="block text-xs font-black uppercase tracking-wider text-white">
-                        Unmarried Couples Allowed
-                      </span>
-                      <span className="text-[11px] text-zinc-400 font-medium">
-                        {formData.unmarriedCouplesAllowed
-                          ? 'Couples Friendly badge will be shown to guests'
-                          : 'Turn ON if unmarried couples are allowed'}
-                      </span>
-                    </div>
-
-                    <label className="relative inline-flex items-center cursor-pointer shrink-0">
-                      <input
-                        type="checkbox"
-                        className="sr-only peer"
-                        checked={Boolean(formData.unmarriedCouplesAllowed)}
-                        onChange={(e) =>
-                          setFormData((prev) => ({
-                            ...prev,
-                            unmarriedCouplesAllowed: e.target.checked,
-                          }))
-                        }
-                      />
-                      <div className="w-12 h-6 bg-zinc-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-zinc-400 after:border-zinc-600 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-500 peer-checked:after:bg-white peer-checked:after:border-white shadow-inner"></div>
-                    </label>
-                  </div>
-                </div>
               </div>
             )}
 
