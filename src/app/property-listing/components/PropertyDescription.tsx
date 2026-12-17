@@ -15,6 +15,7 @@ interface PropertyDescriptionProps {
   checkInTime?: string;
   checkOutTime?: string;
   roomTypeCounts?: Record<string, number>;
+  couplesFriendly?: boolean;
 }
 
 const PropertyDescription = ({
@@ -30,6 +31,7 @@ const PropertyDescription = ({
   checkInTime,
   checkOutTime,
   roomTypeCounts = {},
+  couplesFriendly = false,
 }: PropertyDescriptionProps) => {
   const containerVariants: Variants = {
     hidden: { opacity: 0 },
@@ -103,13 +105,71 @@ const PropertyDescription = ({
     : [...baseFeatures, ...roomTypeFeatures, ...checkTimings];
 
   return (
-    <motion.div
-      variants={containerVariants}
-      initial="hidden"
-      whileInView="visible"
-      viewport={{ once: true, margin: '-50px' }}
-      className="bg-white/[0.03] backdrop-blur-2xl border border-white/10 rounded-3xl p-5 md:p-8 relative overflow-hidden"
-    >
+    <div className="space-y-4">
+      {/* Unmarried Couples Allowed Banner (shown only when host enables it) */}
+      {couplesFriendly && (
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, margin: '-50px' }}
+          transition={{ duration: 0.4 }}
+          className="w-full rounded-2xl bg-[#dcfce7] border-2 border-[#16a34a] px-4 py-3 flex flex-wrap items-center justify-between gap-3 shadow-md shadow-emerald-950/20"
+        >
+        <div className="flex items-center gap-3">
+          {/* Couple Illustration */}
+          <div className="relative flex items-center shrink-0">
+            <svg width="42" height="36" viewBox="0 0 42 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              {/* Man */}
+              <path d="M9 12C9 8.134 11.686 5 15 5C18.314 5 21 8.134 21 12V14H9V12Z" fill="#1e293b" />
+              <circle cx="15" cy="13" r="5" fill="#fed7aa" />
+              <path d="M6 31C6 24.925 10.029 20 15 20C19.971 20 24 24.925 24 31H6Z" fill="#1d4ed8" />
+              {/* Woman */}
+              <path d="M21 15C21 10.582 23.91 7 27.5 7C31.09 7 34 10.582 34 15V22H21V15Z" fill="#0f172a" />
+              <circle cx="27.5" cy="15" r="4.5" fill="#fed7aa" />
+              <path d="M20 31C20 25.477 23.358 21 27.5 21C31.642 21 35 25.477 35 31H20Z" fill="#f472b6" />
+            </svg>
+            <span className="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full bg-[#16a34a] border-2 border-[#dcfce7] flex items-center justify-center">
+              <svg width="8" height="8" viewBox="0 0 12 12" fill="none">
+                <path d="M2.5 6L5 8.5L9.5 3.5" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </span>
+          </div>
+
+          <div className="h-8 w-[1.5px] bg-[#16a34a]/50 hidden sm:block" />
+
+          <div className="flex items-start sm:items-center gap-2.5">
+            <span className="w-5 h-5 rounded-full bg-[#16a34a] flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
+              <svg width="11" height="11" viewBox="0 0 12 12" fill="none">
+                <path d="M2.5 6L5 8.5L9.5 3.5" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </span>
+            <div>
+              <p className="text-sm md:text-base font-extrabold text-[#166534] leading-tight">
+                Unmarried Couples Allowed
+              </p>
+              <p className="text-xs text-[#14532d]/85 font-medium mt-0.5">
+                Book together without any hassle
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#bbf7d0] border border-[#86efac] text-[#166534] text-xs font-bold shrink-0">
+          Couples Friendly
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
+          </svg>
+        </span>
+      </motion.div>
+      )}
+
+      <motion.div
+        variants={containerVariants}
+        initial="hidden"
+        whileInView="visible"
+        viewport={{ once: true, margin: '-50px' }}
+        className="bg-white/[0.03] backdrop-blur-2xl border border-white/10 rounded-3xl p-5 md:p-8 relative overflow-hidden"
+      >
       {/* Decorative gradient orb */}
       <div className="absolute top-0 right-0 w-64 h-64 bg-primary/10 rounded-full blur-[80px] -translate-y-1/2 translate-x-1/3 pointer-events-none" />
 
@@ -176,7 +236,8 @@ const PropertyDescription = ({
           </div>
         </motion.div>
       )}
-    </motion.div>
+      </motion.div>
+    </div>
   );
 };
 

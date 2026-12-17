@@ -1056,6 +1056,7 @@ const HostDashboardInteractive = ({
                 ? Number(formData.advancePercentage) || 30
                 : 0,
             },
+            _couplesFriendly: Boolean(formData.unmarriedCouplesAllowed),
           },
           room_type_counts: finalRoomTypeCounts,
           room_type_prices: finalRoomTypePrices,
@@ -1160,6 +1161,7 @@ const HostDashboardInteractive = ({
                   ? Number(formData.advancePercentage) || 30
                   : 0,
               },
+              _couplesFriendly: Boolean(formData.unmarriedCouplesAllowed),
             },
             room_type_counts: finalRoomTypeCounts,
             room_type_prices: finalRoomTypePrices,
