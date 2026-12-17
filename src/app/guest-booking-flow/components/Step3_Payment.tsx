@@ -4,7 +4,7 @@ import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react'
 import { Property } from '@/lib/types';
 import Icon from '@/components/ui/AppIcon';
 import { createBooking } from '@/lib/booking-actions';
-import { Loader2, CreditCard, Wallet, ShieldCheck, CheckCircle2, Clock, CalendarCheck, ArrowRight } from 'lucide-react';
+import { Loader2, CreditCard, Wallet, ShieldCheck, CheckCircle2, Clock, CalendarCheck, ArrowRight, ChevronDown } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { supabase } from '@/lib/supabaseClient';
@@ -24,6 +24,7 @@ const Step3_Payment = ({ bookingCart, filters, verificationData, onNext, onBack 
   const [loadingRooms, setLoadingRooms] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isRazorpayLoaded, setIsRazorpayLoaded] = useState(false);
+  const [isCancellationExpanded, setIsCancellationExpanded] = useState(false);
   const pendingBookingIdRef = useRef<string | null>(null);
 
   const cancelPendingPayment = useCallback(async (bookingId: string) => {
@@ -558,20 +559,45 @@ const Step3_Payment = ({ bookingCart, filters, verificationData, onNext, onBack 
 
           {/* Cancellation Policy Section */}
           <div className="mt-4 p-4 rounded-2xl bg-white/[0.03] border border-white/5 hover:bg-white/[0.05] transition-all">
-            <div className="flex items-center justify-between mb-3">
+            <div
+              role="button"
+              tabIndex={0}
+              onClick={() => setIsCancellationExpanded((prev) => !prev)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  setIsCancellationExpanded((prev) => !prev);
+                }
+              }}
+              aria-expanded={isCancellationExpanded}
+              className="flex items-center justify-between gap-2 cursor-pointer select-none"
+            >
               <h3 className="text-xs font-black uppercase tracking-[0.2em] text-rose-400 flex items-center gap-2">
                 <Icon name="CalendarDaysIcon" size={14} />
                 Cancellation Policy
               </h3>
-              <a
-                href="/cancellation"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-[10px] font-bold text-sky-400 hover:text-sky-300 uppercase tracking-wider flex items-center gap-1 hover:underline"
-              >
-                Full Policy <Icon name="ArrowTopRightOnSquareIcon" size={10} />
-              </a>
+              <div className="flex items-center gap-3">
+                <a
+                  href="/cancellation"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={(e) => e.stopPropagation()}
+                  className="text-[10px] font-bold text-sky-400 hover:text-sky-300 uppercase tracking-wider flex items-center gap-1 hover:underline"
+                >
+                  Full Policy <Icon name="ArrowTopRightOnSquareIcon" size={10} />
+                </a>
+                <span className="w-6 h-6 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center text-zinc-300">
+                  <ChevronDown
+                    className={`w-4 h-4 transition-transform duration-200 ${
+                      isCancellationExpanded ? 'rotate-180' : ''
+                    }`}
+                  />
+                </span>
+              </div>
             </div>
+
+            {isCancellationExpanded && (
+              <div className="mt-3 pt-3 border-t border-white/10">
 
             {/* Cancellation Policy Cards */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-3">
@@ -623,6 +649,8 @@ const Step3_Payment = ({ bookingCart, filters, verificationData, onNext, onBack 
                 )}
               </div>
             </div>
+              </div>
+            )}
           </div>
 
           {/* Amenities Upsell Section */}
