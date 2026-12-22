@@ -153,8 +153,14 @@ const BookingCard = ({ booking, onAction }: BookingCardProps) => {
       }
     }
 
+    const cardPaymentSummary = getBookingPaymentSummary(booking);
+    const discountedAccommodation = totalAmount > 0
+      ? Math.max(0, totalAmount - amenitiesTotal - freeCancellationFee)
+      : Math.max(0, baseAccommodation - Math.round(baseAccommodation * discountPct));
     const hostBaseAmount = baseAccommodation;
-    const hostGrossAmount = hostBaseAmount + amenitiesTotal;
+    const hostGrossAmount = cardPaymentSummary.isPartialCod
+      ? cardPaymentSummary.paidOnlineAmount
+      : (discountedAccommodation + amenitiesTotal);
     const hostCommission = Math.round(hostGrossAmount * 0.10);
     const hostPayout = Math.max(0, hostGrossAmount - hostCommission);
 
@@ -162,7 +168,6 @@ const BookingCard = ({ booking, onAction }: BookingCardProps) => {
     if (booking.status === 'cancelled') {
       const cancelDate = booking.cancelled_at ? new Date(booking.cancelled_at) : new Date(booking.created_at || Date.now());
       const propPolicy = (booking as any).cancellation_policy || (booking.properties as any)?.cancellation_policy || 'Standard';
-      const cardPaymentSummary = getBookingPaymentSummary(booking);
       const dist = calculateRefundDistribution(
         cardPaymentSummary.isPartialCod ? cardPaymentSummary.paidOnlineAmount : totalAmount,
         booking.check_in,
@@ -613,9 +618,16 @@ const BookingCard = ({ booking, onAction }: BookingCardProps) => {
                 </p>
                 {roomDetails.price && (
                   <div className="flex flex-wrap items-center justify-between gap-1.5 pt-0.5">
-                    <span className="text-sm md:text-base font-black text-white shrink-0">
-                      {roomDetails.price}
-                    </span>
+                    <div className="flex items-baseline gap-1.5 shrink-0">
+                      <span className="text-sm md:text-base font-black text-white">
+                        ₹{Number(booking.total_price || 0).toLocaleString('en-IN')}
+                      </span>
+                      {hostPricing.appliedDiscountPct > 0 && hostPricing.hostBaseAmount > Number(booking.total_price || 0) && (
+                        <span className="text-[10px] text-zinc-500 line-through">
+                          ₹{Math.round(hostPricing.hostBaseAmount + hostPricing.amenitiesTotal + hostPricing.freeCancellationFee).toLocaleString('en-IN')}
+                        </span>
+                      )}
+                    </div>
                     <span className={`text-[9px] md:text-[10px] font-black px-2 py-0.5 rounded-md uppercase tracking-wider ${booking.status === 'cancelled'
                         ? hostPricing.hostPenaltyShare > 0
                           ? 'text-amber-400 bg-amber-500/15 border border-amber-500/30'

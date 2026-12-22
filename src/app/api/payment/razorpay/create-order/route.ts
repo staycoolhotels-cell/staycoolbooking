@@ -241,29 +241,43 @@ export async function POST(req: Request) {
             .eq('id', bookingId);
 
         // ─────────────────────────────────────────────
-        // 6. Create pending payment_transfers record (use serviceClient to bypass RLS)
+        // 6. Create or update pending payment_transfers record (use serviceClient to bypass RLS)
         // ─────────────────────────────────────────────
-        await serviceClient
+        const transferPayload = {
+            booking_id: bookingId,
+            host_id: hostId,
+            razorpay_order_id: order.id,
+            razorpay_transfer_id: null,
+            total_amount: totalAmount,
+            platform_commission: adminCommission,
+            host_amount: hostAmount,
+            commission_type: commissionType,
+            commission_value: commissionValue,
+            // If host has no active account, mark as deferred — will be processed
+            // automatically once host activates their Razorpay linked account.
+            transfer_status: hostRazorpayAccountId ? 'pending' : 'pending_host_activation',
+            referrer_id: referrerId,
+            referrer_amount: referrerCommission,
+        };
+
+        const { data: existingTransferRow } = await serviceClient
             .from('payment_transfers')
-            .upsert(
-                {
-                    booking_id: bookingId,
-                    host_id: hostId,
-                    razorpay_order_id: order.id,
-                    razorpay_transfer_id: null,
-                    total_amount: totalAmount,
-                    platform_commission: adminCommission,
-                    host_amount: hostAmount,
-                    commission_type: commissionType,
-                    commission_value: commissionValue,
-                    // If host has no active account, mark as deferred — will be processed
-                    // automatically once host activates their Razorpay linked account.
-                    transfer_status: hostRazorpayAccountId ? 'pending' : 'pending_host_activation',
-                    referrer_id: referrerId,
-                    referrer_amount: referrerCommission,
-                },
-                { onConflict: 'booking_id' }
-            );
+            .select('id')
+            .eq('booking_id', bookingId)
+            .maybeSingle();
+
+        const { error: transferSaveError } = existingTransferRow?.id
+            ? await serviceClient
+                .from('payment_transfers')
+                .update(transferPayload)
+                .eq('id', existingTransferRow.id)
+            : await serviceClient
+                .from('payment_transfers')
+                .insert(transferPayload);
+
+        if (transferSaveError) {
+            console.error('[CreateOrder] Failed to persist payment_transfers:', transferSaveError);
+        }
 
         return NextResponse.json({
             orderId: order.id,

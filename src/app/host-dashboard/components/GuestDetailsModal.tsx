@@ -6,6 +6,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { User, PersonalInfo, UserVerificationStatus, Booking } from '@/lib/types';
 import { getGuestProfileForHost } from '@/lib/guest-actions';
 import { calculateRefundDistribution } from '@/lib/refund-policy';
+import { getBookingPaymentSummary, getBookingDiscountInfo } from '@/lib/payment-summary';
 import { format, addDays } from 'date-fns';
 import { createPortal } from 'react-dom';
 
@@ -57,7 +58,17 @@ const computePricing = (booking?: Booking) => {
 
   // Host Set Property Amount (Listing price set by host)
   const hostBaseAmount = baseAccommodation;
-  const hostGrossAmount = hostBaseAmount + amenitiesTotal;
+  const discountedAccommodation = totalAmount > 0
+    ? Math.max(0, totalAmount - amenitiesTotal - freeCancellationFee)
+    : Math.max(0, hostBaseAmount - Math.round(hostBaseAmount * discountPct));
+  const discountAmount = Math.max(0, hostBaseAmount - discountedAccommodation);
+  const discountInfo = getBookingDiscountInfo(booking);
+  const discountLabel = discountInfo ? discountInfo.label : (appliedDiscountPct > 0 ? `Discount (${appliedDiscountPct}% OFF)` : '');
+  const paymentSummary = getBookingPaymentSummary(booking);
+
+  const hostGrossAmount = paymentSummary.isPartialCod
+    ? paymentSummary.paidOnlineAmount
+    : (discountedAccommodation + amenitiesTotal);
   const hostCommission = Math.round(hostGrossAmount * 0.10);
   const hostEarnings = Math.max(0, hostGrossAmount - hostCommission);
 
@@ -67,14 +78,15 @@ const computePricing = (booking?: Booking) => {
     cancelDateObj = booking.cancelled_at ? new Date(booking.cancelled_at) : new Date(booking.created_at || Date.now());
     const propPolicy = (booking as any).cancellation_policy || (booking.properties as any)?.cancellation_policy || 'Standard';
     refundInfo = calculateRefundDistribution(
-      totalAmount,
+      paymentSummary.isPartialCod ? paymentSummary.paidOnlineAmount : totalAmount,
       booking.check_in,
       cancelDateObj,
       booking.created_at,
       booking.has_free_cancellation,
       freeCancellationFee,
       undefined,
-      propPolicy
+      propPolicy,
+      paymentSummary.isPartialCod
     );
   }
 
@@ -114,6 +126,10 @@ const computePricing = (booking?: Booking) => {
     totalAmount,
     baseAccommodation,
     hostBaseAmount,
+    discountedAccommodation,
+    discountAmount,
+    discountLabel,
+    paymentSummary,
     hostGrossAmount,
     hostCommission,
     hostEarnings,
@@ -444,6 +460,34 @@ const GuestDetailsModal: React.FC<GuestDetailsModalProps> = ({ userId, isOpen, o
                         ₹{pricing.hostBaseAmount.toLocaleString('en-IN')}.00
                       </span>
                     </div>
+
+                    {/* Discount Applied (if any) */}
+                    {pricing.discountAmount > 0 && (
+                      <div className="flex items-center justify-between gap-3 text-sm font-semibold pt-2 border-t border-white/5">
+                        <div className="flex flex-col">
+                          <span className="text-emerald-400">{pricing.discountLabel}</span>
+                          <span className="text-xs text-zinc-500 font-normal">Promotional discount deducted</span>
+                        </div>
+                        <span className="font-bold text-emerald-400 text-sm sm:text-base">
+                          -₹{pricing.discountAmount.toLocaleString('en-IN')}.00
+                        </span>
+                      </div>
+                    )}
+
+                    {/* Partial COD Info (if applicable) */}
+                    {pricing.paymentSummary.isPartialCod && (
+                      <div className="flex items-center justify-between gap-3 text-sm font-semibold pt-2 border-t border-white/5">
+                        <div className="flex flex-col">
+                          <span className="text-sky-400">Partial COD ({pricing.paymentSummary.paidPercentage}% Paid Online)</span>
+                          <span className="text-xs text-zinc-500 font-normal">
+                            Balance ₹{pricing.paymentSummary.remainingCodAmount.toLocaleString('en-IN')}.00 due at check-in
+                          </span>
+                        </div>
+                        <span className="font-bold text-sky-400 text-sm sm:text-base">
+                          ₹{pricing.paymentSummary.paidOnlineAmount.toLocaleString('en-IN')}.00
+                        </span>
+                      </div>
+                    )}
 
                     {/* Exclusive Upgrades if any */}
                     {pricing.amenitiesTotal > 0 && (

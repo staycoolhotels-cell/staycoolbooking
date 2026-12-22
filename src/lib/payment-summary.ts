@@ -58,6 +58,13 @@ export function getBookingDiscountInfo(booking: any): BookingDiscountInfo | null
         label: `Long Stay Discount (${pct}% OFF)`,
       };
     }
+    if (discounts.shortStay?.enabled && Math.min(15, Math.max(5, Number(discounts.shortStay.percentage) || 10)) === pct) {
+      return {
+        percentage: pct,
+        name: 'Short Stay Discount',
+        label: `Short Stay Discount (${pct}% OFF)`,
+      };
+    }
     if (discounts.earlyBird?.enabled && Number(discounts.earlyBird.percentage) === pct) {
       return {
         percentage: pct,

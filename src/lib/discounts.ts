@@ -9,6 +9,11 @@ export interface PropertyDiscounts {
     percentage?: number;
     minNights?: number;
   };
+  shortStay?: {
+    enabled?: boolean;
+    percentage?: number;
+    maxNights?: number;
+  };
   specialOffer?: {
     enabled?: boolean;
     type?: 'percentage' | 'fixed';
@@ -44,11 +49,11 @@ export interface CalculatedDiscount {
   percentage: number;
   label: string;
   hasDiscount: boolean;
-  type: 'festival' | 'specialOffer' | 'longStay' | 'earlyBird' | 'newListing' | 'bulk' | 'none';
+  type: 'festival' | 'specialOffer' | 'longStay' | 'shortStay' | 'earlyBird' | 'newListing' | 'bulk' | 'none';
 }
 
 export interface ActiveDiscountItem {
-  id: 'festival' | 'specialOffer' | 'longStay' | 'earlyBird' | 'newListing';
+  id: 'festival' | 'specialOffer' | 'longStay' | 'shortStay' | 'earlyBird' | 'newListing';
   title: string;
   badgeText: string;
   conditionText: string;
@@ -142,6 +147,17 @@ export function getActiveDiscounts(discounts: PropertyDiscounts | null, totalBoo
     }
   }
 
+  if (discounts.shortStay?.enabled) {
+    const pct = Math.min(15, Math.max(5, Number(discounts.shortStay.percentage) || 10));
+    const maxNights = Math.min(6, Math.max(1, Number(discounts.shortStay.maxNights) || 6));
+    items.push({
+      id: 'shortStay',
+      title: 'Short Stay Discount',
+      badgeText: `${pct}% OFF`,
+      conditionText: `Stays under 7 nights (1–${maxNights} nights)`,
+    });
+  }
+
   if (discounts.specialOffer?.enabled && isSpecialOfferValid(discounts.specialOffer.activeUntil)) {
     const val = Number(discounts.specialOffer.value) || 0;
     if (val > 0) {
@@ -208,7 +224,7 @@ export function getPreviewDiscount(
 
   let bestPct = 0;
   let bestLabel = '';
-  let bestType: 'festival' | 'specialOffer' | 'longStay' | 'earlyBird' | 'newListing' | 'none' = 'none';
+  let bestType: 'festival' | 'specialOffer' | 'longStay' | 'shortStay' | 'earlyBird' | 'newListing' | 'none' = 'none';
 
   // 0. New Listing Promotion
   if (discounts.newListingPromotion?.enabled) {
@@ -260,6 +276,16 @@ export function getPreviewDiscount(
       bestPct = pct;
       bestLabel = `${pct}% Off for ${discounts.longStay.minNights || 7}+ Nights`;
       bestType = 'longStay';
+    }
+  }
+
+  // 3b. Short stay (< 7 nights, 5% - 15%)
+  if (discounts.shortStay?.enabled) {
+    const pct = Math.min(15, Math.max(5, Number(discounts.shortStay.percentage) || 10));
+    if (pct > bestPct) {
+      bestPct = pct;
+      bestLabel = `${pct}% Off Short Stay (< 7 Nights)`;
+      bestType = 'shortStay';
     }
   }
 
@@ -380,6 +406,22 @@ export function calculateApplicableDiscount({
           type: 'longStay',
         });
       }
+    }
+  }
+
+  // C2. Check Short Stay Discount (below 7 nights, 5% to 15%)
+  if (discounts?.shortStay?.enabled) {
+    const maxNights = Math.min(6, Math.max(1, Number(discounts.shortStay.maxNights) || 6));
+    if (nights >= 1 && nights <= maxNights && nights < 7) {
+      const pct = Math.min(15, Math.max(5, Number(discounts.shortStay.percentage) || 10));
+      const amount = Math.round(baseTotal * (pct / 100));
+      candidates.push({
+        amount,
+        percentage: pct,
+        label: `${pct}% Off Short Stay (< 7 Nights)`,
+        hasDiscount: true,
+        type: 'shortStay',
+      });
     }
   }
 

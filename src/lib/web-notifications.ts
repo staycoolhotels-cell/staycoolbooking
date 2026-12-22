@@ -127,45 +127,35 @@ export async function triggerWebNotification(options: WebNotificationOptions): P
     } : undefined,
   });
 
-  // 3. Dispatch native OS desktop / mobile notification
-  if (isNotificationSupported()) {
-    let perm = Notification.permission;
+  // 3. Dispatch native OS desktop / mobile notification (only if already granted;
+  // browsers block requestPermission() outside direct user click handlers)
+  if (isNotificationSupported() && Notification.permission === 'granted') {
+    let shown = false;
 
-    if (perm === 'default') {
-      try {
-        perm = await Notification.requestPermission();
-      } catch (permErr) {
-        console.warn('[WebNotifications] Permission error:', permErr);
-      }
+    // Primary: Direct desktop Notification API (Instant OS popup on Windows/Mac)
+    try {
+      const notif = new Notification(title, {
+        body,
+        icon,
+        badge,
+        tag,
+        requireInteraction: true,
+      });
+
+      notif.onclick = () => {
+        window.focus();
+        if (url) {
+          window.location.href = url;
+        }
+        notif.close();
+      };
+      shown = true;
+    } catch (desktopErr) {
+      console.warn('[WebNotifications] Direct Notification note, trying ServiceWorker fallback:', desktopErr);
     }
 
-    if (perm === 'granted') {
-      let shown = false;
-
-      // Primary: Direct desktop Notification API (Instant OS popup on Windows/Mac)
-      try {
-        const notif = new Notification(title, {
-          body,
-          icon,
-          badge,
-          tag,
-          requireInteraction: true,
-        });
-
-        notif.onclick = () => {
-          window.focus();
-          if (url) {
-            window.location.href = url;
-          }
-          notif.close();
-        };
-        shown = true;
-      } catch (desktopErr) {
-        console.warn('[WebNotifications] Direct Notification note, trying ServiceWorker fallback:', desktopErr);
-      }
-
-      // Secondary: ServiceWorker showNotification fallback (e.g. mobile Android Chrome)
-      if (!shown && 'serviceWorker' in navigator) {
+    // Secondary: ServiceWorker showNotification fallback (e.g. mobile Android Chrome)
+    if (!shown && 'serviceWorker' in navigator) {
         try {
           const reg = await Promise.race([
             navigator.serviceWorker.ready,
@@ -185,8 +175,7 @@ export async function triggerWebNotification(options: WebNotificationOptions): P
           console.warn('[WebNotifications] ServiceWorker showNotification note:', swErr);
         }
       }
-    } else {
-      console.warn('[WebNotifications] Notification permission is not granted:', perm);
-    }
+  } else if (isNotificationSupported()) {
+    console.warn('[WebNotifications] Notification permission is not granted:', Notification.permission);
   }
 }

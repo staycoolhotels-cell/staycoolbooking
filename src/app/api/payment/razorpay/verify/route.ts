@@ -75,7 +75,7 @@ export async function POST(req: Request) {
         // ─────────────────────────────────────────────
         const { data: existingTransfer } = await supabase
             .from('payment_transfers')
-            .select('id')
+            .select('id, total_amount, platform_commission, host_amount')
             .or(`razorpay_order_id.eq.${razorpayOrderId},booking_id.eq.${bookingId}`)
             .maybeSingle();
 
@@ -103,16 +103,25 @@ export async function POST(req: Request) {
         // 5. Financial Record & Referral Logic
         // ─────────────────────────────────────────────
         try {
-            // Fetch booking details to get financial and host info
-            const { data: booking } = await supabase
-                .from('bookings')
-                .select('*, property:properties(*)')
-                .eq('id', bookingId)
-                .single();
+            // Fetch booking details and Razorpay order to get actual online paid amount (handles Partial COD)
+            const [{ data: booking }, rzpOrder] = await Promise.all([
+                supabase
+                    .from('bookings')
+                    .select('*, property:properties(*)')
+                    .eq('id', bookingId)
+                    .single(),
+                razorpay.orders.fetch(razorpayOrderId).catch(() => null),
+            ]);
 
             if (booking) {
                 const hostId = booking.property?.host_id;
-                const amount = Number(booking.total_price);
+                const rzpPaidAmount = rzpOrder?.amount ? Number(rzpOrder.amount) / 100 : null;
+                const amount =
+                    (existingTransfer?.total_amount !== undefined && existingTransfer?.total_amount !== null
+                        ? Number(existingTransfer.total_amount)
+                        : null) ||
+                    rzpPaidAmount ||
+                    Number(booking.total_price);
                 // Zero commission from guest. Commission is deducted solely from Host payout.
                 const guestServiceFee = 0;
                 const { data: hostProfile } = hostId
@@ -122,28 +131,28 @@ export async function POST(req: Request) {
                 const hostPayout = Number((amount * (1 - commissionRate / 100)).toFixed(2));
                 const platformFee = Number((amount - hostPayout).toFixed(2));
 
-                // If transfer was not present, upsert it now with full host/platform breakdown
+                // If transfer was not present, insert it now with actual paid amount & host/platform breakdown
                 if (!existingTransfer && hostId) {
-                    await supabase
+                    const { error: insertTransferError } = await supabase
                         .from('payment_transfers')
-                        .upsert(
-                            {
-                                booking_id: bookingId,
-                                host_id: hostId,
-                                razorpay_order_id: razorpayOrderId,
-                                razorpay_payment_id: razorpayPaymentId,
-                                razorpay_transfer_id: razorpayTransferId,
-                                total_amount: amount,
-                                platform_commission: platformFee,
-                                host_amount: hostPayout,
-                                commission_type: 'percentage',
-                                commission_value: commissionRate,
-                                transfer_status: 'pending',
-                                referrer_id: hostProfile?.referred_by || null,
-                                referrer_amount: 0,
-                            },
-                            { onConflict: 'booking_id' }
-                        );
+                        .insert({
+                            booking_id: bookingId,
+                            host_id: hostId,
+                            razorpay_order_id: razorpayOrderId,
+                            razorpay_payment_id: razorpayPaymentId,
+                            razorpay_transfer_id: razorpayTransferId,
+                            total_amount: amount,
+                            platform_commission: platformFee,
+                            host_amount: hostPayout,
+                            commission_type: 'percentage',
+                            commission_value: commissionRate,
+                            transfer_status: 'pending',
+                            referrer_id: hostProfile?.referred_by || null,
+                            referrer_amount: 0,
+                        });
+                    if (insertTransferError) {
+                        console.error('Transfer record insert failed:', insertTransferError);
+                    }
                 }
 
                 // A. Record Transaction (Secondary Ledger)

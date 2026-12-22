@@ -182,14 +182,15 @@ export default async function HostDashboardPage() {
   const mappedTransactions = (bookings || [])
     .filter(b => b.status === 'confirmed' || b.status === 'checked_in' || b.status === 'completed')
     .map(b => {
-      const grossTotal = Number(b.total_price) || 0;
+      const transfer = transferMap[b.id];
+      const paymentSummary = getBookingPaymentSummary(b);
+      const grossTotal = paymentSummary.isPartialCod
+        ? paymentSummary.paidOnlineAmount
+        : (Number(b.total_price) || 0);
       // Zero commission from guest. Only host platform commission (10%) is deducted.
       const hostRevenue = grossTotal;
       const hostCommission = Math.round(hostRevenue * 0.10);
       const hostNetPayout = hostRevenue - hostCommission;
-
-      const transfer = transferMap[b.id];
-      const paymentSummary = getBookingPaymentSummary(b);
       let txStatus: 'completed' | 'pending' | 'failed' = 'pending';
 
       if (transfer) {

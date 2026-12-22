@@ -32,6 +32,11 @@ export interface PropertyDiscounts {
     percentage: number;
     minNights: number;
   };
+  shortStay: {
+    enabled: boolean;
+    percentage: number;
+    maxNights: number;
+  };
   specialOffer: {
     enabled: boolean;
     type: 'percentage' | 'fixed';
@@ -55,6 +60,11 @@ export const DEFAULT_DISCOUNTS: PropertyDiscounts = {
     enabled: true,
     percentage: 15,
     minNights: 7,
+  },
+  shortStay: {
+    enabled: false,
+    percentage: 10,
+    maxNights: 6,
   },
   specialOffer: {
     enabled: true,
@@ -155,6 +165,11 @@ export default function DiscountsOffers({ properties = [], onUpdate }: Discounts
           percentage: Number(saved.longStay?.percentage) || DEFAULT_DISCOUNTS.longStay.percentage,
           minNights: Number(saved.longStay?.minNights) || DEFAULT_DISCOUNTS.longStay.minNights,
         },
+        shortStay: {
+          enabled: saved.shortStay?.enabled ?? DEFAULT_DISCOUNTS.shortStay.enabled,
+          percentage: Math.min(15, Math.max(5, Number(saved.shortStay?.percentage) || DEFAULT_DISCOUNTS.shortStay.percentage)),
+          maxNights: Math.min(6, Math.max(1, Number(saved.shortStay?.maxNights) || DEFAULT_DISCOUNTS.shortStay.maxNights)),
+        },
         specialOffer: {
           enabled: saved.specialOffer?.enabled ?? DEFAULT_DISCOUNTS.specialOffer.enabled,
           type: saved.specialOffer?.type || DEFAULT_DISCOUNTS.specialOffer.type,
@@ -243,6 +258,10 @@ export default function DiscountsOffers({ properties = [], onUpdate }: Discounts
   if (discounts.longStay.enabled && discounts.longStay.percentage > effectiveDiscountPct) {
     effectiveDiscountPct = Math.min(90, discounts.longStay.percentage);
     activeDiscountLabel = `${discounts.longStay.percentage}% Off for ${discounts.longStay.minNights}+ nights`;
+  }
+  if (discounts.shortStay.enabled && discounts.shortStay.percentage > effectiveDiscountPct) {
+    effectiveDiscountPct = Math.min(15, Math.max(5, discounts.shortStay.percentage));
+    activeDiscountLabel = `${effectiveDiscountPct}% Off for stays under 7 nights`;
   }
   if (discounts.earlyBird.enabled && discounts.earlyBird.percentage > effectiveDiscountPct) {
     effectiveDiscountPct = Math.min(90, discounts.earlyBird.percentage);
@@ -577,6 +596,87 @@ export default function DiscountsOffers({ properties = [], onUpdate }: Discounts
                   <div
                     className={`w-5 h-5 rounded-full bg-white shadow-md transform transition-transform ${
                       discounts.longStay.enabled ? 'translate-x-6' : 'translate-x-0'
+                    }`}
+                  />
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* CARD 2B: SHORT STAY DISCOUNT (< 7 NIGHTS, 5% - 15%) */}
+          <div className="bg-[#0e131c]/90 rounded-2xl p-4 sm:p-5 border border-white/10 shadow-xl backdrop-blur-xl hover:border-emerald-500/30 transition-colors">
+            <div className="flex items-start sm:items-center justify-between gap-3 flex-wrap sm:flex-nowrap">
+              <div className="flex items-center gap-3 min-w-[200px]">
+                <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 shrink-0">
+                  <Clock className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-sm sm:text-base font-bold text-white">Short Stay Discount</h3>
+                  <p className="text-xs text-zinc-400 mt-0.5">Give 5%–15% discount for stays under 7 nights.</p>
+                </div>
+              </div>
+
+              {/* Controls */}
+              <div className="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-end mt-2 sm:mt-0">
+                <div className="flex items-center gap-2 flex-wrap">
+                  {/* Percentage input (5% - 15%) */}
+                  <div className="flex items-center border border-zinc-700/80 rounded-xl overflow-hidden bg-zinc-900/90 px-2.5 py-1.5 focus-within:ring-2 focus-within:ring-emerald-500 focus-within:border-emerald-500">
+                    <DiscountNumberInput
+                      value={discounts.shortStay.percentage}
+                      min={5}
+                      max={15}
+                      onChange={(val) =>
+                        setDiscounts((prev) => ({
+                          ...prev,
+                          shortStay: { ...prev.shortStay, percentage: val },
+                        }))
+                      }
+                    />
+                    <span className="text-zinc-400 text-xs font-semibold ml-1">%</span>
+                  </div>
+
+                  <span className="text-xs text-zinc-400 font-medium whitespace-nowrap">for stays of</span>
+
+                  {/* Max nights dropdown (under 7 nights) */}
+                  <div className="relative">
+                    <select
+                      value={discounts.shortStay.maxNights}
+                      onChange={(e) =>
+                        setDiscounts((prev) => ({
+                          ...prev,
+                          shortStay: { ...prev.shortStay, maxNights: parseInt(e.target.value) },
+                        }))
+                      }
+                      className="appearance-none bg-zinc-900 border border-zinc-700/80 rounded-xl px-3 py-1.5 pr-7 text-xs font-bold text-zinc-200 hover:border-zinc-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer"
+                    >
+                      <option value="2" className="bg-zinc-900 text-white">1–2 nights</option>
+                      <option value="3" className="bg-zinc-900 text-white">1–3 nights</option>
+                      <option value="5" className="bg-zinc-900 text-white">1–5 nights</option>
+                      <option value="6" className="bg-zinc-900 text-white">Under 7 nights (1–6)</option>
+                    </select>
+                    <ChevronDown className="w-3.5 h-3.5 text-zinc-400 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  </div>
+                </div>
+
+                {/* Toggle Switch */}
+                <button
+                  type="button"
+                  onClick={() =>
+                    setDiscounts((prev) => ({
+                      ...prev,
+                      shortStay: { ...prev.shortStay, enabled: !prev.shortStay.enabled },
+                    }))
+                  }
+                  className={`w-12 h-6 rounded-full transition-all relative flex items-center p-0.5 shrink-0 ${
+                    discounts.shortStay.enabled
+                      ? 'bg-emerald-600 shadow-[0_0_12px_rgba(16,185,129,0.5)]'
+                      : 'bg-zinc-800 border border-zinc-700'
+                  }`}
+                  aria-label="Toggle Short Stay Discount"
+                >
+                  <div
+                    className={`w-5 h-5 rounded-full bg-white shadow-md transform transition-transform ${
+                      discounts.shortStay.enabled ? 'translate-x-6' : 'translate-x-0'
                     }`}
                   />
                 </button>

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabaseClient';
 import {
   isNotificationSupported,
@@ -17,6 +17,7 @@ export default function WebNotificationManager() {
   const [showPrompt, setShowPrompt] = useState(false);
   const [showTester, setShowTester] = useState(false);
   const [currentUser, setCurrentUser] = useState<any>(null);
+  const seenIdsRef = useRef<Set<string>>(new Set());
 
   // 1. Service Worker & Permission Initialization
   useEffect(() => {
@@ -86,14 +87,25 @@ export default function WebNotificationManager() {
 
   // 3. Supabase Realtime Listener (Strict Role & User Scoped)
   useEffect(() => {
+    function markSeen(id: string): boolean {
+      if (seenIdsRef.current.has(id)) return false;
+      seenIdsRef.current.add(id);
+      if (seenIdsRef.current.size > 200) {
+        const first = seenIdsRef.current.values().next().value;
+        if (first) seenIdsRef.current.delete(first);
+      }
+      return true;
+    }
+
     function isForCurrentClient(item: {
       userId?: string | null;
       user_id?: string | null;
       targetRole?: 'guest' | 'host' | 'admin' | null;
+      target_role?: 'guest' | 'host' | 'admin' | null;
       type?: string;
     }): boolean {
       const targetUserId = item.userId || item.user_id || null;
-      const targetRole = item.targetRole || null;
+      const targetRole = item.targetRole || item.target_role || null;
 
       // 1. Visitors without an account do not receive private alerts
       if (!currentUser) {
@@ -134,11 +146,13 @@ export default function WebNotificationManager() {
         if (!item) return;
 
         if (isForCurrentClient(item)) {
+          const dedupKey = `notif_${item.id || `${item.title}_${item.message}`}`;
+          if (!markSeen(dedupKey)) return;
           triggerWebNotification({
             title: item.title || 'StayCool Alert',
             body: item.message || 'You have a new update.',
-            url: item.url || determineNotificationUrl(item.type, item.targetRole),
-            tag: `broadcast_${item.id || Date.now()}`,
+            url: item.url || determineNotificationUrl(item.type, item.targetRole || item.target_role),
+            tag: dedupKey,
           });
         }
       })
@@ -160,46 +174,69 @@ export default function WebNotificationManager() {
           if (!newNotif) return;
 
           if (isForCurrentClient(newNotif)) {
+            const dedupKey = `notif_${newNotif.id}`;
+            if (!markSeen(dedupKey)) return;
             triggerWebNotification({
               title: newNotif.title || 'StayCool Alert',
               body: newNotif.message || 'You have a new update.',
               url: determineNotificationUrl(newNotif.type, newNotif.target_role),
-              tag: `notif_${newNotif.id}`,
+              tag: dedupKey,
             });
           }
         }
       )
       .subscribe();
 
-    // C. Auto-polling Fallback (Runs every 12 seconds to catch any missed DB notifications)
+    // C. Server-backed Auto-polling Fallback (bypasses RLS & catches missed notifications + chat messages)
     let lastCheckedTime = new Date(Date.now() - 5000).toISOString();
     const pollInterval = setInterval(async () => {
       if (!currentUser) return;
       try {
-        const { data } = await supabase
-          .from('notifications')
-          .select('*')
-          .gt('created_at', lastCheckedTime)
-          .order('created_at', { ascending: false })
-          .limit(5);
+        const res = await fetch(`/api/notifications/poll?since=${encodeURIComponent(lastCheckedTime)}`, {
+          cache: 'no-store',
+        });
+        if (!res.ok) return;
+        const json = await res.json();
+        if (json.serverTime) {
+          lastCheckedTime = json.serverTime;
+        }
 
-        if (data && data.length > 0) {
-          lastCheckedTime = new Date().toISOString();
-          data.forEach((item) => {
-            if (isForCurrentClient(item)) {
-              triggerWebNotification({
-                title: item.title || 'StayCool Alert',
-                body: item.message || 'You have a new update.',
-                url: determineNotificationUrl(item.type, item.target_role),
-                tag: `poll_${item.id}`,
-              });
-            }
+        if (Array.isArray(json.notifications)) {
+          json.notifications.forEach((item: any) => {
+            const dedupKey = `notif_${item.id}`;
+            if (!markSeen(dedupKey)) return;
+            triggerWebNotification({
+              title: item.title || 'StayCool Alert',
+              body: item.message || 'You have a new update.',
+              url: determineNotificationUrl(item.type, item.target_role),
+              tag: dedupKey,
+            });
           });
         }
-      } catch (pollErr) {
+
+        if (Array.isArray(json.messages)) {
+          json.messages.forEach((msg: any) => {
+            const dedupKey = `msg_${msg.id}`;
+            if (!markSeen(dedupKey)) return;
+            const senderName = msg.sender?.name || 'Someone';
+            const chatUrl =
+              currentUser.role === 'host'
+                ? '/host-dashboard?tab=unified-inbox'
+                : currentUser.role === 'admin'
+                ? '/admin-panel'
+                : '/user-profile';
+            triggerWebNotification({
+              title: `💬 New message from ${senderName}`,
+              body: msg.content?.slice(0, 120) || 'You received a new message.',
+              url: chatUrl,
+              tag: dedupKey,
+            });
+          });
+        }
+      } catch {
         // silent on network errors
       }
-    }, 12000);
+    }, 10000);
 
     return () => {
       clearInterval(pollInterval);

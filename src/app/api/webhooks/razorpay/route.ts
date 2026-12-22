@@ -104,7 +104,8 @@ export async function POST(req: Request) {
                             .single();
 
                         if (booking) {
-                            const amount = Number(booking.total_price);
+                            const capturedAmount = payment?.amount ? Number(payment.amount) / 100 : null;
+                            const amount = capturedAmount || Number(booking.total_price);
                             // Zero commission from guest. Commission (10%) is deducted solely from Host payout.
                             const guestServiceFee = 0;
                             const hostPayout = Number((amount * 0.90).toFixed(2));

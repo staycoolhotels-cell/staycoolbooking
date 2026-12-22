@@ -30,7 +30,6 @@ import { resetCancellationPenalty } from '@/lib/booking-actions';
 import { createHostSignupOrder, createHostRenewalOrder } from '@/lib/payment-actions';
 import { approveHost, renewHostSubscriptionAction } from '@/lib/admin-actions';
 import { updateHostProfile } from '@/lib/host-actions';
-import { getUnreadCounts } from '@/lib/chat-actions';
 import Overview from './Overview';
 import Properties from './Properties';
 import Bookings from './Bookings';
@@ -158,6 +157,7 @@ const HostDashboardInteractive = ({
   const [unreadMessages, setUnreadMessages] = useState(0);
   const [adminUnreadMessages, setAdminUnreadMessages] = useState(0);
   const [unreadNotifications, setUnreadNotifications] = useState(0);
+  const [unreadBookings, setUnreadBookings] = useState(0);
 
   type InboxContext = {
     guest_id: string;
@@ -666,64 +666,77 @@ const HostDashboardInteractive = ({
     setProperties(hostData.properties);
   }, [hostData.properties]);
 
-  // Keep the Overview badge in sync with new host activity such as bookings,
-  // payouts, reviews, and other platform notifications.
+  // Keep Host sidebar red-dot indicators (Overview notifications, Guest inbox, Support chat, Reserve bookings)
+  // in sync via server-backed summary + Realtime + 15s polling fallback.
   useEffect(() => {
-    const fetchUnreadNotifications = async () => {
-      const { count, error } = await supabase
-        .from('notifications')
-        .select('id', { count: 'exact', head: true })
-        .eq('user_id', hostData.id)
-        .eq('is_read', false);
-
-      if (!error) setUnreadNotifications(count ?? 0);
+    const fetchHostUnreadSummary = async () => {
+      try {
+        const res = await fetch('/api/host/unread-summary', { cache: 'no-store' });
+        if (!res.ok) return;
+        const json = await res.json();
+        setUnreadNotifications(json.unreadNotifications ?? 0);
+        setUnreadMessages(json.guestUnreadCount ?? 0);
+        setAdminUnreadMessages(json.adminUnreadCount ?? 0);
+        if (typeof json.pendingBookingsCount === 'number' && activeTab !== 'bookings') {
+          setUnreadBookings((prev) => Math.max(prev, json.pendingBookingsCount));
+        }
+      } catch {
+        // Ignore transient network errors
+      }
     };
 
-    fetchUnreadNotifications();
+    fetchHostUnreadSummary();
+    const pollTimer = setInterval(fetchHostUnreadSummary, 15000);
 
-    const channel = supabase
+    const notifChannel = supabase
       .channel('host-unread-notifications')
       .on('postgres_changes', {
         event: '*',
         schema: 'public',
         table: 'notifications',
         filter: `user_id=eq.${hostData.id}`,
-      }, fetchUnreadNotifications)
+      }, fetchHostUnreadSummary)
       .subscribe();
 
-    return () => { supabase.removeChannel(channel); };
-  }, [hostData.id]);
-
-  // Real-time unread message count
-  useEffect(() => {
-    const fetchUnread = async () => {
-      const { guestUnreadCount, adminUnreadCount } = await getUnreadCounts(hostData.id);
-      setUnreadMessages(guestUnreadCount);
-      setAdminUnreadMessages(adminUnreadCount);
-    };
-
-    fetchUnread();
-
-    const channel = supabase
+    const msgChannel = supabase
       .channel('host-unread-msgs')
       .on('postgres_changes', {
         event: '*',
         schema: 'public',
         table: 'messages',
         filter: `receiver_id=eq.${hostData.id}`,
-      }, () => fetchUnread())
+      }, fetchHostUnreadSummary)
       .subscribe();
 
-    return () => { supabase.removeChannel(channel); };
-  }, [hostData.id]);
+    const bookingChannel = supabase
+      .channel('host-unread-bookings')
+      .on('postgres_changes', {
+        event: 'INSERT',
+        schema: 'public',
+        table: 'bookings',
+      }, () => {
+        setUnreadBookings((prev) => prev + 1);
+      })
+      .subscribe();
 
-  // Clear badge when inbox is viewed
+    return () => {
+      clearInterval(pollTimer);
+      supabase.removeChannel(notifChannel);
+      supabase.removeChannel(msgChannel);
+      supabase.removeChannel(bookingChannel);
+    };
+  }, [hostData.id, activeTab]);
+
+  // Clear badge when tab is viewed
   useEffect(() => {
     if (activeTab === 'unified-inbox') {
       const t = setTimeout(() => setUnreadMessages(0), 800);
       return () => clearTimeout(t);
     } else if (activeTab === 'support-chat') {
       const t = setTimeout(() => setAdminUnreadMessages(0), 800);
+      return () => clearTimeout(t);
+    } else if (activeTab === 'bookings') {
+      const t = setTimeout(() => setUnreadBookings(0), 800);
       return () => clearTimeout(t);
     }
   }, [activeTab]);
@@ -1236,6 +1249,7 @@ const HostDashboardInteractive = ({
 
   const hasUnreadActivity = (tabId: string) => (
     (tabId === 'overview' && unreadNotifications > 0) ||
+    (tabId === 'bookings' && unreadBookings > 0) ||
     (tabId === 'unified-inbox' && unreadMessages > 0) ||
     (tabId === 'support-chat' && adminUnreadMessages > 0)
   );
