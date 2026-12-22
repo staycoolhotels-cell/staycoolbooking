@@ -351,20 +351,20 @@ export default function DiscountsOffers({ properties = [], onUpdate }: Discounts
   return (
     <div className="w-full max-w-6xl mx-auto space-y-6 pb-12 text-zinc-100 font-sans">
       {/* 0. PROPERTY SELECTOR BAR (Host Multi-Property Management) */}
-      <div className="bg-[#0e131c]/90 rounded-2xl p-4 sm:p-5 border border-white/10 shadow-2xl backdrop-blur-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
+      <div className="bg-[#0e131c]/90 rounded-2xl p-4 sm:p-5 border border-white/10 shadow-2xl backdrop-blur-xl flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 overflow-hidden">
+        <div className="flex items-center gap-3 w-full sm:w-auto min-w-0 flex-1">
           <div className="w-10 h-10 rounded-xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-400 shrink-0">
             <Building2 className="w-5 h-5" />
           </div>
-          <div>
+          <div className="min-w-0 flex-1">
             <label className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider block">
               Manage Discounts For Property
             </label>
-            <div className="relative mt-0.5">
+            <div className="relative mt-0.5 w-full max-w-md">
               <select
                 value={selectedPropertyId}
                 onChange={(e) => setSelectedPropertyId(e.target.value)}
-                className="appearance-none bg-zinc-900 hover:bg-zinc-800 text-white font-bold text-sm sm:text-base py-1.5 pl-3 pr-8 rounded-xl border border-white/10 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors cursor-pointer"
+                className="w-full max-w-full truncate appearance-none bg-zinc-900 hover:bg-zinc-800 text-white font-bold text-sm sm:text-base py-1.5 pl-3 pr-8 rounded-xl border border-white/10 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors cursor-pointer"
               >
                 {properties.map((p) => (
                   <option key={p.id} value={p.id} className="bg-zinc-900 text-white">

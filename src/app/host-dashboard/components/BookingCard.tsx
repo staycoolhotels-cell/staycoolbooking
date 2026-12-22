@@ -12,7 +12,7 @@ import { createPortal } from 'react-dom';
 import ActionConfirmModal from '@/components/ui/ActionConfirmModal';
 import GuestDetailsModal from './GuestDetailsModal';
 import { calculateRefundDistribution } from '@/lib/refund-policy';
-import { getBookingPaymentSummary } from '@/lib/payment-summary';
+import { getBookingPaymentSummary, getBookingDiscountInfo } from '@/lib/payment-summary';
 
 interface BookingCardProps {
   booking: Booking;
@@ -641,6 +641,15 @@ const BookingCard = ({ booking, onAction }: BookingCardProps) => {
                       }`}>
                         {ps.paymentModeLabel}
                       </span>
+                      {(() => {
+                        const discountInfo = getBookingDiscountInfo(booking);
+                        if (!discountInfo) return null;
+                        return (
+                          <span className="text-[9px] font-black px-2 py-0.5 rounded-md uppercase tracking-wider border bg-purple-500/15 text-purple-300 border-purple-500/30">
+                            {discountInfo.label}
+                          </span>
+                        );
+                      })()}
                       {ps.isPartialCod && (
                         <span className="text-[10px] font-semibold text-amber-300">
                           Paid: ₹{ps.paidOnlineAmount.toLocaleString('en-IN')} · COD Due: ₹{ps.remainingCodAmount.toLocaleString('en-IN')}

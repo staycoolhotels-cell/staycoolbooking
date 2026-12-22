@@ -1,3 +1,79 @@
+import { extractDiscounts } from './discounts';
+
+export interface BookingDiscountInfo {
+  percentage: number;
+  name: string;
+  label: string;
+}
+
+/**
+ * Resolves the applied discount name and percentage for a booking
+ * using booking.bulk_booking_discount, booking_type, and property._discounts.
+ */
+export function getBookingDiscountInfo(booking: any): BookingDiscountInfo | null {
+  const prop = booking?.properties || booking?.property || null;
+  const isBulk = booking?.booking_type === 'bulk';
+  const pct = Number(
+    booking?.bulk_booking_discount || (isBulk ? prop?.bulk_booking_discount : 0) || 0
+  );
+
+  if (!pct || pct <= 0) return null;
+
+  if (isBulk) {
+    return {
+      percentage: pct,
+      name: 'Bulk Discount',
+      label: `Bulk Discount (${pct}% OFF)`,
+    };
+  }
+
+  const discounts = extractDiscounts(prop);
+  if (discounts) {
+    if (discounts.newListingPromotion?.enabled && (Number(discounts.newListingPromotion.percentage) || 20) === pct) {
+      return {
+        percentage: pct,
+        name: 'New Listing Promotion',
+        label: `New Listing Promotion (${pct}% OFF)`,
+      };
+    }
+    if (discounts.festival?.enabled && Number(discounts.festival.percentage) === pct) {
+      const festName = discounts.festival.festivalName?.trim() || 'Festival Offer';
+      return {
+        percentage: pct,
+        name: festName,
+        label: `${festName} (${pct}% OFF)`,
+      };
+    }
+    if (discounts.specialOffer?.enabled && discounts.specialOffer.type === 'percentage' && Number(discounts.specialOffer.value) === pct) {
+      return {
+        percentage: pct,
+        name: 'Special Offer',
+        label: `Special Offer (${pct}% OFF)`,
+      };
+    }
+    if (discounts.longStay?.enabled && Number(discounts.longStay.percentage) === pct) {
+      return {
+        percentage: pct,
+        name: 'Long Stay Discount',
+        label: `Long Stay Discount (${pct}% OFF)`,
+      };
+    }
+    if (discounts.earlyBird?.enabled && Number(discounts.earlyBird.percentage) === pct) {
+      return {
+        percentage: pct,
+        name: 'Early Bird Discount',
+        label: `Early Bird Discount (${pct}% OFF)`,
+      };
+    }
+  }
+
+  return {
+    percentage: pct,
+    name: 'Promotional Discount',
+    label: `Promotional Discount (${pct}% OFF)`,
+  };
+}
+
 export interface BookingPaymentSummary {
   isPartialCod: boolean;
   paymentMode: 'partial_cod' | 'full_online';

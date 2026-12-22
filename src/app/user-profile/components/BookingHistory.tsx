@@ -10,7 +10,7 @@ import LeaveReviewModal from './LeaveReviewModal';
 import { Star } from 'lucide-react';
 import { createBrowserClient } from '@supabase/ssr';
 import { useRouter } from 'next/navigation';
-import { getBookingPaymentSummary } from '@/lib/payment-summary';
+import { getBookingPaymentSummary, getBookingDiscountInfo } from '@/lib/payment-summary';
 
 type BookingHistoryProps = {
     bookings: (Booking & { properties: Partial<Property> })[];
@@ -228,19 +228,20 @@ const BookingHistory = ({ bookings, guestId, transactions = [], onStatusChange }
                                 transition={{ delay: index * 0.05 }}
                                 whileHover={{ scale: 1.01, backgroundColor: 'rgba(39, 39, 42, 0.4)' }}
                                 onClick={() => setSelectedBooking(booking)}
-                                className="group p-3 rounded-xl bg-zinc-900/40 border border-zinc-800 hover:border-sky-500/30 transition-all cursor-pointer flex flex-row gap-3 items-center min-w-0"
+                                className="group p-3 rounded-xl bg-zinc-900/40 border border-zinc-800 hover:border-sky-500/30 transition-all cursor-pointer flex flex-col sm:flex-row gap-3 sm:items-center min-w-0 overflow-hidden"
                             >
-                                {/* Thumbnail Image */}
-                                <div className="relative w-14 h-14 sm:w-20 sm:h-16 rounded-lg overflow-hidden flex-shrink-0">
-                                    <img
-                                        src={getPropertyImage(booking.properties)}
-                                        alt={booking.properties.title || 'Property'}
-                                        className="object-cover w-full h-full group-hover:scale-110 transition-transform duration-500"
-                                    />
-                                </div>
+                                <div className="flex items-start sm:items-center gap-3 flex-1 min-w-0 w-full">
+                                    {/* Thumbnail Image */}
+                                    <div className="relative w-14 h-14 sm:w-20 sm:h-16 rounded-lg overflow-hidden flex-shrink-0">
+                                        <img
+                                            src={getPropertyImage(booking.properties)}
+                                            alt={booking.properties.title || 'Property'}
+                                            className="object-cover w-full h-full group-hover:scale-110 transition-transform duration-500"
+                                        />
+                                    </div>
 
-                                {/* Title & Location */}
-                                <div className="flex-1 min-w-0">
+                                    {/* Title & Location */}
+                                    <div className="flex-1 min-w-0">
                                     <h3 className="text-sm font-bold text-white group-hover:text-sky-400 transition-colors truncate">
                                         {booking.properties.title}
                                     </h3>
@@ -253,7 +254,7 @@ const BookingHistory = ({ bookings, guestId, transactions = [], onStatusChange }
                                         </span>
                                     </div>
                                     <div className="flex flex-wrap items-center gap-1.5 xs:gap-2 mt-1 min-w-0">
-                                        <p className="text-[10px] text-sky-400 font-medium truncate shrink-0">
+                                        <p className="text-[10px] text-sky-400 font-medium truncate">
                                             {booking.guests || 1} {(booking.guests || 1) === 1 ? 'Guest' : 'Guests'} • {(booking.room_type || '').toLowerCase().includes('entire resort') || (booking.properties?.type || '').toLowerCase().includes('entire resort')
                                                 ? 'Entire Resort'
                                                 : (booking.room_type || '').toLowerCase().includes('entire apartment') || (booking.properties?.type || '').toLowerCase().includes('entire apartment')
@@ -266,6 +267,15 @@ const BookingHistory = ({ bookings, guestId, transactions = [], onStatusChange }
                                                 ? `Bulk ${booking.bulk_booking_discount || booking.properties?.bulk_booking_discount ? `(${booking.bulk_booking_discount || booking.properties?.bulk_booking_discount}%)` : ''}` 
                                                 : 'Normal'}
                                         </span>
+                                        {(() => {
+                                            const discountInfo = getBookingDiscountInfo(booking);
+                                            if (!discountInfo || booking.booking_type === 'bulk') return null;
+                                            return (
+                                                <span className="px-1.5 py-0 rounded-[4px] text-[7px] font-black uppercase tracking-wider border shrink-0 bg-emerald-500/15 text-emerald-400 border-emerald-500/30">
+                                                    {discountInfo.label}
+                                                </span>
+                                            );
+                                        })()}
                                         {(booking.properties?.type || booking.properties?.tier) && (
                                             <span className="px-1.5 py-0 rounded-[4px] text-[7px] font-black uppercase tracking-wider border shrink-0 bg-sky-500/10 text-sky-400 border-sky-500/20">
                                                 {formatStayType(booking.properties.type || booking.properties.tier)}
@@ -283,10 +293,11 @@ const BookingHistory = ({ bookings, guestId, transactions = [], onStatusChange }
                                     <p className="text-[9px] text-zinc-600 mt-0.5">
                                         Booked on {format(new Date(booking.created_at), 'MMM dd, yyyy')}
                                     </p>
+                                    </div>
                                 </div>
 
                                 {/* Price & Status Area */}
-                                <div className="flex flex-col items-end gap-1 flex-shrink-0">
+                                <div className="flex flex-row sm:flex-col items-center sm:items-end justify-between sm:justify-start flex-wrap gap-1.5 w-full sm:w-auto pt-2 sm:pt-0 border-t border-zinc-800/60 sm:border-t-0 flex-shrink-0">
                                     {(() => {
                                         const paymentSummary = getBookingPaymentSummary(booking);
                                         return (

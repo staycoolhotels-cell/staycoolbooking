@@ -55,6 +55,7 @@ const BookingHistoryPage = async () => {
       property:properties!property_id ( 
         title,
         room_type_prices,
+        room_type_amenities,
         host:users!host_id ( name, email )
       ),
       booking_rooms(rooms(room_type)),

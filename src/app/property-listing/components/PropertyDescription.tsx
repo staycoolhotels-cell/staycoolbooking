@@ -16,6 +16,7 @@ interface PropertyDescriptionProps {
   checkOutTime?: string;
   roomTypeCounts?: Record<string, number>;
   couplesFriendly?: boolean;
+  farmSize?: string;
 }
 
 const PropertyDescription = ({
@@ -32,6 +33,7 @@ const PropertyDescription = ({
   checkOutTime,
   roomTypeCounts = {},
   couplesFriendly = false,
+  farmSize,
 }: PropertyDescriptionProps) => {
   const containerVariants: Variants = {
     hidden: { opacity: 0 },
@@ -102,7 +104,12 @@ const PropertyDescription = ({
         { icon: 'BuildingOfficeIcon', label: 'Total Units', value: totalRooms },
         ...checkTimings,
       ]
-    : [...baseFeatures, ...roomTypeFeatures, ...checkTimings];
+    : [
+        ...baseFeatures,
+        ...(farmSize ? [{ icon: 'MapIcon', label: 'Farm Size', value: farmSize }] : []),
+        ...roomTypeFeatures,
+        ...checkTimings,
+      ];
 
   return (
     <div className="space-y-4">

@@ -62,6 +62,10 @@ import {
   Bed,
   Scroll,
   Sofa,
+  Sprout,
+  Eye,
+  Fish,
+  Camera,
 } from 'lucide-react';
 
 
@@ -201,7 +205,40 @@ export const CATEGORIZED_AMENITIES: Record<string, AmenityItem[]> = {
     { id: 1303, name: 'TV', icon: Ban, iconName: 'Ban', description: 'TV not available' },
     { id: 1304, name: 'Air conditioning', icon: Ban, iconName: 'Ban', description: 'No AC available' },
     { id: 1305, name: 'Wifi', icon: Ban, iconName: 'Ban', description: 'No internet available' },
-  ]
+  ],
+  'Farmstay Basic & Safety': [
+    { id: 3001, name: 'Power Backup', icon: Zap, iconName: 'Zap', description: '24/7 power backup / inverter' },
+    { id: 3002, name: 'Non-AC Rooms', icon: Fan, iconName: 'Fan', description: 'Well-ventilated non-AC rooms' },
+    { id: 3003, name: 'Attached Bathroom', icon: Bath, iconName: 'Bath', description: 'Private attached bathroom' },
+    { id: 3004, name: 'CCTV Surveillance', icon: Camera, iconName: 'Camera', description: '24/7 CCTV security on premises' },
+  ],
+  'Outdoor & Nature': [
+    { id: 3005, name: 'Private Garden', icon: Palmtree, iconName: 'Palmtree', description: 'Private garden area' },
+    { id: 3006, name: 'Lawn Area', icon: Trees, iconName: 'Trees', description: 'Spacious green lawn' },
+    { id: 3007, name: 'Bonfire', icon: Flame, iconName: 'Flame', description: 'Evening bonfire setup' },
+    { id: 3008, name: 'Outdoor Seating', icon: Umbrella, iconName: 'Umbrella', description: 'Outdoor sit-out seating' },
+    { id: 3009, name: 'Walking Trails', icon: Footprints, iconName: 'Footprints', description: 'Scenic walking trails' },
+    { id: 3010, name: 'Nature View', icon: Eye, iconName: 'Eye', description: 'Panoramic nature view' },
+    { id: 3011, name: 'Farm View', icon: Sprout, iconName: 'Sprout', description: 'Lush farm & crop views' },
+    { id: 3012, name: 'Fishing Pond', icon: Fish, iconName: 'Fish', description: 'On-site fishing pond' },
+    { id: 3013, name: "Children's Play Area", icon: Baby, iconName: 'Baby', description: 'Dedicated kids play area' },
+    { id: 3014, name: 'Outdoor Games', icon: Gamepad2, iconName: 'Gamepad2', description: 'Outdoor sports & games' },
+    { id: 3015, name: 'Camping Area', icon: Tent, iconName: 'Tent', description: 'Open camping space' },
+    { id: 3016, name: 'Bird Watching', icon: Eye, iconName: 'Eye', description: 'Bird watching spots' },
+  ],
+  'Farmstay Food & Dining': [
+    { id: 3017, name: 'Complimentary Breakfast', icon: Coffee, iconName: 'Coffee', description: 'Complimentary morning breakfast' },
+    { id: 3018, name: 'Homemade Food', icon: Utensils, iconName: 'Utensils', description: 'Fresh homemade meals' },
+    { id: 3019, name: 'Traditional Village Food', icon: Soup, iconName: 'Soup', description: 'Authentic village cuisine' },
+    { id: 3020, name: 'Organic Food', icon: Sprout, iconName: 'Sprout', description: 'Fresh organic farm produce' },
+    { id: 3021, name: 'Vegetarian Food', icon: UtensilsCrossed, iconName: 'UtensilsCrossed', description: 'Pure vegetarian options' },
+    { id: 3022, name: 'Non-Vegetarian Food', icon: Utensils, iconName: 'Utensils', description: 'Non-vegetarian dishes available' },
+    { id: 3023, name: 'Outdoor Dining', icon: Umbrella, iconName: 'Umbrella', description: 'Open-air dining experience' },
+    { id: 3024, name: 'Campfire Dining', icon: Flame, iconName: 'Flame', description: 'Dining beside campfire' },
+    { id: 3025, name: 'Self-Cooking Kitchen', icon: Soup, iconName: 'Soup', description: 'Guest self-cooking kitchen' },
+    { id: 3026, name: 'Restaurant', icon: ConciergeBell, iconName: 'ConciergeBell', description: 'On-site restaurant' },
+    { id: 3027, name: 'Farm-to-Table Food', icon: Sprout, iconName: 'Sprout', description: 'Fresh farm-to-table dining' },
+  ],
 };
 
 // Flattened list for backward compatibility with existing code that iterates over AMENITIES

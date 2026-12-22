@@ -187,11 +187,13 @@ const HomepageInteractive: React.FC<HomepageInteractiveProps> = ({ initialProper
       apartment: 0,
       resort: 0,
       villa: 0,
+      farmstay: 0,
     };
 
     allProperties.forEach((p) => {
       const type = p.type.toLowerCase();
-      if (type.includes('hotel')) calc.hotel++;
+      if (type.includes('farm')) calc.farmstay++;
+      else if (type.includes('hotel')) calc.hotel++;
       else if (type.includes('homestay') || type.includes('home')) calc.homestay++;
       else if (type.includes('tent') || type.includes('camp')) calc.tent++;
       else if (type.includes('wooden') || type.includes('cabin')) calc.wooden++;
@@ -209,6 +211,7 @@ const HomepageInteractive: React.FC<HomepageInteractiveProps> = ({ initialProper
     { id: 'hotel', name: 'Hotel Rooms', icon: 'BuildingOffice2Icon', count: counts.hotel },
     { id: 'homestay', name: 'Home Stays', icon: 'HomeIcon', count: counts.homestay },
     { id: 'villa', name: 'Villas', icon: 'VillaIcon', count: counts.villa },
+    { id: 'farmstay', name: 'Farm Stays', icon: 'HomeModernIcon', count: counts.farmstay },
     { id: 'tent', name: 'Tents', icon: 'TentIcon', count: counts.tent },
     { id: 'wooden', name: 'Wooden Stays', icon: 'HomeModernIcon', count: counts.wooden },
     { id: 'dormitory', name: 'Dormitory Stays', icon: 'UserGroupIcon', count: counts.dormitory },
@@ -367,6 +370,7 @@ const HomepageInteractive: React.FC<HomepageInteractiveProps> = ({ initialProper
       filtered = filtered.filter((p) => {
         const type = p.type.toLowerCase();
         if (selectedStayType === 'hotel') return type.includes('hotel');
+        if (selectedStayType === 'farmstay') return type.includes('farm');
         if (selectedStayType === 'homestay') return type.includes('homestay') || type.includes('home');
         if (selectedStayType === 'tent') return type.includes('tent') || type.includes('camp');
         if (selectedStayType === 'wooden') return type.includes('wooden') || type.includes('cabin');
@@ -398,7 +402,8 @@ const HomepageInteractive: React.FC<HomepageInteractiveProps> = ({ initialProper
         const type = targetProperty.type.toLowerCase();
         let matchedType = 'all';
         
-        if (type.includes('hotel')) matchedType = 'hotel';
+        if (type.includes('farm')) matchedType = 'farmstay';
+        else if (type.includes('hotel')) matchedType = 'hotel';
         else if (type.includes('homestay') || type.includes('home')) matchedType = 'homestay';
         else if (type.includes('villa')) matchedType = 'villa';
         else if (type.includes('tent') || type.includes('camp')) matchedType = 'tent';

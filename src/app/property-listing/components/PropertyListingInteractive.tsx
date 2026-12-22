@@ -361,6 +361,7 @@ const PropertyListingInteractive = ({ propertyData }: PropertyListingInteractive
                   (propertyData as any).couplesFriendly ??
                   (propertyData.roomTypeAmenities as any)?._couplesFriendly
                 )}
+                farmSize={(propertyData.roomTypeAmenities as any)?._farmSize}
               />
 
               <AmenitiesSection 

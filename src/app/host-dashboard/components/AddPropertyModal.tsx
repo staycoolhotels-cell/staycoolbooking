@@ -105,6 +105,7 @@ export interface FormData {
   allowPartialCod: boolean;
   advancePercentage: number;
   unmarriedCouplesAllowed: boolean;
+  farmSize: string;
 }
 
 const PROPERTY_ROOM_TYPES: Record<string, string[]> = {
@@ -116,6 +117,7 @@ const PROPERTY_ROOM_TYPES: Record<string, string[]> = {
   'dormitory': ['Dorm Bed', 'Single Bed', 'Double Bed', 'AC Bed'],
   'tent': ['Standard Tent', 'Luxury Tent'],
   'wooden stay': ['Standard Wooden Room', 'Deluxe Wooden Cabin'],
+  'farm stay': ['Private Farm', 'Farm Resort', 'Farmhouse'],
 };
 
 interface AddPropertyModalProps {
@@ -188,6 +190,7 @@ const AddPropertyModal = ({
     allowPartialCod: true,
     advancePercentage: 30,
     unmarriedCouplesAllowed: false,
+    farmSize: '1–5 Acres',
   });
   const [newCustomAmenity, setNewCustomAmenity] = useState('');
   const [disabledFields, setDisabledFields] = useState<Record<string, boolean>>({
@@ -300,12 +303,13 @@ const AddPropertyModal = ({
     { id: 'Home Stay', name: 'Home Stay', icon: Home },
     { id: 'Apartment', name: 'Apartment', icon: LayoutGrid },
     { id: 'Villa', name: 'Villa', icon: Castle },
+    { id: 'Farm Stay', name: 'Farm Stay', icon: Trees },
     { id: 'Wooden Stay', name: 'Wooden Stay', icon: Trees },
     { id: 'Tent', name: 'Tent', icon: Tent },
     { id: 'Dormitory', name: 'Dormitory', icon: Users },
   ];
   const isLicenseOnlyProperty = ['Hotel', 'Resort', 'Dormitory'].includes(formData.type);
-  const usesHostIdProofs = ['Home Stay', 'Villa', 'Wooden Stay', 'Apartment'].includes(formData.type);
+  const usesHostIdProofs = ['Home Stay', 'Villa', 'Wooden Stay', 'Apartment', 'Farm Stay'].includes(formData.type);
 
   // Scroll to top of step container when step changes
   useEffect(() => {
@@ -464,6 +468,7 @@ const AddPropertyModal = ({
           return [30, 40, 50].includes(saved) ? saved : 30;
         })(),
         unmarriedCouplesAllowed: Boolean((propertyToEdit.room_type_amenities as any)?._couplesFriendly),
+        farmSize: (propertyToEdit.room_type_amenities as any)?._farmSize || '1–5 Acres',
       });
       setDisabledFields({
         name: false,
@@ -538,6 +543,7 @@ const AddPropertyModal = ({
         allowPartialCod: true,
         advancePercentage: 30,
         unmarriedCouplesAllowed: false,
+        farmSize: '1–5 Acres',
       });
       setIsBulkDiscountEnabled(true);
       lastNonZeroDiscount.current = 10;
@@ -1779,6 +1785,31 @@ const AddPropertyModal = ({
                     </div>
                   </div>
                 </div>
+
+                {/* Farm Stay Size Selector */}
+                {formData.type === 'Farm Stay' && (
+                  <div className="p-4 rounded-2xl bg-emerald-950/25 border border-emerald-500/30 space-y-2.5">
+                    <label className="block text-xs font-black uppercase tracking-wider text-emerald-400">
+                      Farm Size
+                    </label>
+                    <div className="grid grid-cols-3 gap-2.5">
+                      {['1–5 Acres', '5–10 Acres', '10+ Acres'].map((size) => (
+                        <button
+                          key={size}
+                          type="button"
+                          onClick={() => setFormData((prev) => ({ ...prev, farmSize: size }))}
+                          className={`py-2.5 px-3 rounded-xl text-xs font-bold border transition-all ${
+                            formData.farmSize === size
+                              ? 'bg-emerald-500 text-slate-950 border-emerald-400 shadow-lg shadow-emerald-500/20'
+                              : 'bg-zinc-900/70 text-zinc-300 border-zinc-700 hover:border-emerald-500/40'
+                          }`}
+                        >
+                          {size}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
 
                 {/* NEW FIELDS: Bedrooms, Bathrooms, Area, Max Guests, Total Rooms */}
                 {!formData.roomTypes.includes('Entire Resort') && (

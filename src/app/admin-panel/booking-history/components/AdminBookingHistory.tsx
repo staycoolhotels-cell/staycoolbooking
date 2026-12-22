@@ -3,7 +3,7 @@
 import React, { useState, useMemo } from 'react';
 import Icon from '@/components/ui/AppIcon';
 import { motion, AnimatePresence } from 'framer-motion';
-import { getBookingPaymentSummary } from '@/lib/payment-summary';
+import { getBookingPaymentSummary, getBookingDiscountInfo } from '@/lib/payment-summary';
 
 interface AdminBookingHistoryProps {
   initialBookings: any[];
@@ -563,13 +563,24 @@ export default function AdminBookingHistory({ initialBookings }: AdminBookingHis
                           return (
                             <div className="flex flex-col items-end gap-0.5">
                               <span className="font-black text-white text-sm">₹{amount.toLocaleString('en-IN')}</span>
-                              <span className={`px-1.5 py-0.5 rounded text-[9px] font-bold border ${
-                                ps.isPartialCod
-                                  ? 'bg-sky-500/10 text-sky-400 border-sky-500/20'
-                                  : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
-                              }`}>
-                                {ps.isPartialCod ? `Partial COD (${ps.paidPercentage}%)` : 'Full (100%)'}
-                              </span>
+                              <div className="flex flex-wrap items-center justify-end gap-1">
+                                {(() => {
+                                  const discountInfo = getBookingDiscountInfo(b);
+                                  if (!discountInfo) return null;
+                                  return (
+                                    <span className="px-1.5 py-0.5 rounded text-[9px] font-bold border bg-purple-500/10 text-purple-400 border-purple-500/20">
+                                      {discountInfo.label}
+                                    </span>
+                                  );
+                                })()}
+                                <span className={`px-1.5 py-0.5 rounded text-[9px] font-bold border ${
+                                  ps.isPartialCod
+                                    ? 'bg-sky-500/10 text-sky-400 border-sky-500/20'
+                                    : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
+                                }`}>
+                                  {ps.isPartialCod ? `Partial COD (${ps.paidPercentage}%)` : 'Full (100%)'}
+                                </span>
+                              </div>
                             </div>
                           );
                         })()}
@@ -743,6 +754,19 @@ export default function AdminBookingHistory({ initialBookings }: AdminBookingHis
                           <span className="text-zinc-400">Booking Amount:</span>
                           <span className="font-bold text-white">₹{totalPrice.toLocaleString('en-IN')}</span>
                         </div>
+
+                        {(() => {
+                          const discountInfo = getBookingDiscountInfo(selectedBooking);
+                          if (!discountInfo) return null;
+                          return (
+                            <div className="flex justify-between items-center text-xs">
+                              <span className="text-zinc-400">Discount Applied:</span>
+                              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-purple-500/15 text-purple-400 border border-purple-500/25">
+                                {discountInfo.label}
+                              </span>
+                            </div>
+                          );
+                        })()}
 
                         <div className="flex justify-between items-center text-xs">
                           <span className="text-zinc-400">Payment Status:</span>
