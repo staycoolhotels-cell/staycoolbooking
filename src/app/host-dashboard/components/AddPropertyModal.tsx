@@ -2254,8 +2254,7 @@ const AddPropertyModal = ({
                                     })()}
                                   </div>
                                   
-                                  <div className="bg-zinc-950/20 border border-zinc-800/80 p-4 rounded-2xl">
-                                    {(() => {
+                                  {(() => {
                                       const AMENITY_PRESETS = [
                                         {
                                           label: 'Standard Double Room',
@@ -2383,6 +2382,24 @@ const AddPropertyModal = ({
                                           color: 'bg-sky-500/10 text-sky-400 border-sky-500/20 hover:bg-sky-600',
                                           forRoomTypes: ['AC Bed'],
                                         },
+                                        {
+                                          label: 'Private Farm',
+                                          amenities: [701, 1101, 3001, 501, 3003, 103, 2017, 1202, 3004, 1102, 3005, 3006, 3007, 3008, 3009, 3010, 3011, 3017, 3018, 3019, 3020, 1002],
+                                          color: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20 hover:bg-emerald-600',
+                                          forRoomTypes: ['Private Farm'],
+                                        },
+                                        {
+                                          label: 'Farm Resort',
+                                          amenities: [701, 1101, 3001, 501, 3003, 103, 2017, 1202, 2019, 3004, 1102, 3005, 3006, 3007, 3008, 3009, 3010, 3011, 3013, 3014, 3017, 3021, 3022, 3023, 3026, 3027, 1002],
+                                          color: 'bg-teal-500/10 text-teal-400 border-teal-500/20 hover:bg-teal-600',
+                                          forRoomTypes: ['Farm Resort'],
+                                        },
+                                        {
+                                          label: 'Farmhouse',
+                                          amenities: [701, 1101, 3001, 501, 3002, 3003, 103, 2017, 1202, 3004, 3005, 3006, 3007, 3008, 3010, 3011, 3015, 3016, 3018, 3019, 3020, 3024, 3025, 1002, 1006],
+                                          color: 'bg-lime-500/10 text-lime-400 border-lime-500/20 hover:bg-lime-600',
+                                          forRoomTypes: ['Farmhouse'],
+                                        },
                                       ];
 
                                       const filteredPresets = AMENITY_PRESETS.filter(p => p.forRoomTypes.includes(roomType));
@@ -2390,26 +2407,41 @@ const AddPropertyModal = ({
                                       if (filteredPresets.length === 0) return null;
 
                                       return (
-                                        <div className="flex flex-wrap gap-2">
-                                          {filteredPresets.map(preset => (
-                                            <button
-                                              key={preset.label}
-                                              type="button"
-                                              onClick={() => setFormData(prev => ({
-                                                ...prev,
-                                                roomTypeAmenities: {
-                                                  ...prev.roomTypeAmenities,
-                                                  [roomType]: preset.amenities
-                                                }
-                                              }))}
-                                              className={`px-3.5 py-2 rounded-xl text-[10px] font-extrabold uppercase tracking-wider border hover:text-white transition-all cursor-pointer ${preset.color}`}
-                                            >
-                                              {preset.label}
-                                            </button>
-                                          ))}
+                                        <div className="bg-zinc-950/20 border border-zinc-800/80 p-4 rounded-2xl">
+                                          <div className="flex flex-wrap gap-2">
+                                            {filteredPresets.map(preset => (
+                                              <button
+                                                key={preset.label}
+                                                type="button"
+                                                onClick={() => setFormData(prev => ({
+                                                  ...prev,
+                                                  roomTypeAmenities: {
+                                                    ...prev.roomTypeAmenities,
+                                                    [roomType]: preset.amenities
+                                                  }
+                                                }))}
+                                                className={`px-3.5 py-2 rounded-xl text-[10px] font-extrabold uppercase tracking-wider border hover:text-white transition-all cursor-pointer ${preset.color}`}
+                                              >
+                                                {preset.label}
+                                              </button>
+                                            ))}
+                                          </div>
                                         </div>
                                       );
                                     })()}
+
+                                  <div className="flex justify-end pt-2">
+                                    <button
+                                      type="button"
+                                      onClick={() => setExpandedRoomTypeAmenities(prev => ({
+                                        ...prev,
+                                        [roomType]: false,
+                                      }))}
+                                      className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold uppercase tracking-wider transition-all shadow-md shadow-emerald-500/20 flex items-center gap-1.5"
+                                    >
+                                      <Check className="w-3.5 h-3.5" />
+                                      Done ({(formData.roomTypeAmenities[roomType] || []).length} Selected)
+                                    </button>
                                   </div>
                                 </div>
                               </motion.div>
