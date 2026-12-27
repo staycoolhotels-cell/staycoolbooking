@@ -120,6 +120,141 @@ const PROPERTY_ROOM_TYPES: Record<string, string[]> = {
   'farm stay': ['Private Farm', 'Farm Resort', 'Farmhouse'],
 };
 
+const ROOM_AMENITY_PRESETS = [
+  {
+    label: 'Standard Double Room',
+    amenities: [2007, 2008, 2009, 2010, 209, 204, 2011, 2025, 2026, 702, 501, 701, 2016, 301, 2012, 2013, 2014, 2015, 2001, 103, 2002, 2003, 106, 104, 2004, 102, 2017, 808, 2018, 804, 802, 1202, 2019, 2020, 2021],
+    color: 'bg-indigo-500/10 text-indigo-400 border-indigo-500/20 hover:bg-indigo-600',
+    forRoomTypes: ['Double Room'],
+  },
+  {
+    label: 'Standard Single Room',
+    amenities: [2007, 2008, 2009, 2010, 209, 204, 2011, 702, 501, 301, 701, 2012, 2013, 2014, 2001, 2002, 2003, 106, 104, 2004, 2005, 103, 2017, 808, 2018, 804, 1202, 2019, 2021],
+    color: 'bg-sky-500/10 text-sky-400 border-sky-500/20 hover:bg-sky-600',
+    forRoomTypes: ['Single Room'],
+  },
+  {
+    label: 'Standard Basic',
+    amenities: [103, 104, 106, 2001, 2002, 2003, 2004, 2007, 2008, 2009, 701, 501, 301, 1202],
+    color: 'bg-zinc-800/50 text-zinc-300 border-zinc-700/60 hover:bg-zinc-700',
+    forRoomTypes: ['Standard Room'],
+  },
+  {
+    label: 'Home',
+    amenities: [103, 104, 106, 2001, 2002, 2003, 2004, 2007, 2008, 2009, 209, 702, 501, 301, 701, 2013, 801, 802, 807, 812, 2017, 1003, 1101],
+    color: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20 hover:bg-emerald-600',
+    forRoomTypes: ['Entire Home'],
+  },
+  {
+    label: 'Villa',
+    amenities: [103, 104, 106, 2001, 2002, 2003, 2004, 101, 2006, 2007, 2008, 2009, 209, 702, 501, 2016, 701, 2015, 2013, 801, 802, 803, 807, 812, 2017, 2022, 2023, 1001, 1002, 1003, 1004, 1101, 1102],
+    color: 'bg-rose-500/10 text-rose-400 border-rose-500/20 hover:bg-rose-600',
+    forRoomTypes: ['Entire Villa', 'Entire Resort'],
+  },
+  {
+    label: 'Cottage',
+    amenities: [103, 104, 106, 2001, 2002, 2003, 2004, 2007, 2008, 2009, 209, 501, 301, 701, 808, 2018, 2014, 1001, 1003, 1005, 1006, 1101],
+    color: 'bg-teal-500/10 text-teal-400 border-teal-500/20 hover:bg-teal-600',
+    forRoomTypes: ['Cottage'],
+  },
+  {
+    label: 'Apartment',
+    amenities: [103, 104, 106, 2001, 2002, 2003, 2004, 2007, 2008, 2009, 209, 501, 301, 701, 2020, 801, 802, 803, 807, 812, 1001],
+    color: 'bg-purple-500/10 text-purple-400 border-purple-500/20 hover:bg-purple-600',
+    forRoomTypes: ['Entire Apartment', 'Ground Floor', '1st Floor', '2nd Floor', '3rd Floor', '4th Floor', '5th Floor', 'Penthouse'],
+  },
+  {
+    label: 'Standard Tent',
+    amenities: [103, 104, 2003, 2004, 2007, 2008, 2009, 701, 2013, 504, 2017, 1002, 1003, 1005],
+    color: 'bg-orange-500/10 text-orange-400 border-orange-500/20 hover:bg-orange-600',
+    forRoomTypes: ['Standard Tent'],
+  },
+  {
+    label: 'Luxury Tent',
+    amenities: [103, 104, 2003, 2004, 2007, 2008, 2009, 701, 2013, 504, 2017, 1001, 1002, 1003, 1004, 1005, 1006, 2001, 2002, 2010, 209],
+    color: 'bg-amber-500/10 text-amber-400 border-amber-500/20 hover:bg-amber-600',
+    forRoomTypes: ['Luxury Tent'],
+  },
+  {
+    label: 'Dorm Bed',
+    amenities: [103, 104, 106, 2002, 2003, 2004, 2005, 2007, 2008, 2009, 209, 204, 501, 701, 2013, 2014, 1202, 2017],
+    color: 'bg-blue-500/10 text-blue-400 border-blue-500/20 hover:bg-blue-600',
+    forRoomTypes: ['Dorm Bed'],
+  },
+  {
+    label: 'AC Room',
+    amenities: [103, 104, 106, 2001, 2002, 2003, 2004, 2007, 2008, 2009, 2010, 209, 501, 301, 701, 2013, 2014, 808, 2017, 1202],
+    color: 'bg-cyan-500/10 text-cyan-400 border-cyan-500/20 hover:bg-cyan-600',
+    forRoomTypes: ['AC Room'],
+  },
+  {
+    label: 'Suite Room',
+    amenities: [103, 104, 106, 101, 2001, 2002, 2003, 2004, 2006, 2007, 2008, 2009, 2010, 209, 204, 2011, 2025, 2026, 702, 501, 701, 2016, 301, 2012, 2013, 2014, 2015, 802, 804, 808, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 1202],
+    color: 'bg-fuchsia-500/10 text-fuchsia-400 border-fuchsia-500/20 hover:bg-fuchsia-600',
+    forRoomTypes: ['Suite'],
+  },
+  {
+    label: 'Twin Room',
+    amenities: [2007, 2008, 2009, 2010, 209, 204, 2011, 702, 501, 701, 2016, 301, 2012, 2013, 2014, 2015, 2001, 103, 2002, 2003, 106, 104, 2004, 2017, 808, 2018, 804, 802, 1202, 2019, 2021],
+    color: 'bg-lime-500/10 text-lime-400 border-lime-500/20 hover:bg-lime-600',
+    forRoomTypes: ['Twin Room'],
+  },
+  {
+    label: 'Standard Wooden Room',
+    amenities: [103, 104, 106, 2001, 2002, 2003, 2004, 2007, 2008, 2009, 209, 501, 301, 701, 2014, 808, 2017, 1001, 1003, 1101],
+    color: 'bg-stone-500/10 text-stone-400 border-stone-500/20 hover:bg-stone-600',
+    forRoomTypes: ['Standard Wooden Room'],
+  },
+  {
+    label: 'Deluxe Wooden Cabin',
+    amenities: [103, 104, 106, 2001, 2002, 2003, 2004, 2006, 2007, 2008, 2009, 2010, 209, 501, 301, 701, 2014, 2015, 808, 2018, 2017, 502, 802, 1001, 1003, 1004, 1005, 1101, 2022, 2023],
+    color: 'bg-amber-600/10 text-amber-500 border-amber-600/20 hover:bg-amber-700',
+    forRoomTypes: ['Deluxe Wooden Cabin'],
+  },
+  {
+    label: 'Deluxe Room',
+    amenities: [103, 104, 106, 2001, 2002, 2003, 2004, 2007, 2008, 2009, 2010, 209, 501, 301, 701, 2013, 2014, 808, 2017, 1202, 2012, 2015, 2016],
+    color: 'bg-violet-500/10 text-violet-400 border-violet-500/20 hover:bg-violet-600',
+    forRoomTypes: ['Deluxe Room'],
+  },
+  {
+    label: 'Single Dorm Bed',
+    amenities: [103, 104, 106, 2002, 2003, 2004, 2005, 2007, 2008, 2009, 209, 204, 501, 701, 2013, 2014, 1202, 2017],
+    color: 'bg-indigo-500/10 text-indigo-400 border-indigo-500/20 hover:bg-indigo-600',
+    forRoomTypes: ['Single Bed'],
+  },
+  {
+    label: 'Double Dorm Bed',
+    amenities: [103, 104, 106, 2002, 2003, 2004, 2005, 2007, 2008, 2009, 209, 204, 501, 701, 2013, 2014, 1202, 2017],
+    color: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20 hover:bg-emerald-600',
+    forRoomTypes: ['Double Bed'],
+  },
+  {
+    label: 'AC Dorm Bed',
+    amenities: [103, 104, 106, 2001, 2002, 2003, 2004, 2007, 2008, 2009, 2010, 209, 501, 301, 701, 2013, 2014, 808, 2017, 1202],
+    color: 'bg-sky-500/10 text-sky-400 border-sky-500/20 hover:bg-sky-600',
+    forRoomTypes: ['AC Bed'],
+  },
+  {
+    label: 'Private Farm',
+    amenities: [701, 1101, 3001, 501, 3003, 103, 2017, 1202, 3004, 1102, 3005, 3006, 3007, 3008, 3009, 3010, 3011, 3017, 3018, 3019, 3020, 1002],
+    color: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20 hover:bg-emerald-600',
+    forRoomTypes: ['Private Farm'],
+  },
+  {
+    label: 'Farm Resort',
+    amenities: [701, 1101, 3001, 501, 3003, 103, 2017, 1202, 2019, 3004, 1102, 3005, 3006, 3007, 3008, 3009, 3010, 3011, 3013, 3014, 3017, 3021, 3022, 3023, 3026, 3027, 1002],
+    color: 'bg-teal-500/10 text-teal-400 border-teal-500/20 hover:bg-teal-600',
+    forRoomTypes: ['Farm Resort'],
+  },
+  {
+    label: 'Farmhouse',
+    amenities: [701, 1101, 3001, 501, 3002, 3003, 103, 2017, 1202, 3004, 3005, 3006, 3007, 3008, 3010, 3011, 3015, 3016, 3018, 3019, 3020, 3024, 3025, 1002, 1006],
+    color: 'bg-lime-500/10 text-lime-400 border-lime-500/20 hover:bg-lime-600',
+    forRoomTypes: ['Farmhouse'],
+  },
+];
+
 interface AddPropertyModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -2009,13 +2144,23 @@ const AddPropertyModal = ({
                               : 'bg-zinc-900/40 border-zinc-800 hover:border-zinc-700/60 hover:bg-zinc-800/10'
                           }`}
                         >
-                          <button
-                            type="button"
+                          <div
+                            role="button"
+                            tabIndex={0}
                             onClick={() => setExpandedRoomTypes(prev => ({
                               ...prev,
                               [roomType]: !prev[roomType]
                             }))}
-                            className="w-full flex items-center justify-between py-4 px-5 transition-all text-left outline-none cursor-pointer"
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault();
+                                setExpandedRoomTypes(prev => ({
+                                  ...prev,
+                                  [roomType]: !prev[roomType]
+                                }));
+                              }
+                            }}
+                            className="w-full flex flex-wrap items-center justify-between gap-3 py-4 px-5 transition-all text-left outline-none cursor-pointer"
                           >
                             <div className="flex items-center gap-4">
                               {/* Accent indicator / Room Icon */}
@@ -2037,7 +2182,28 @@ const AddPropertyModal = ({
                               </div>
                             </div>
 
-                            <div className="flex items-center gap-3">
+                            <div className="flex items-center flex-wrap gap-2 sm:gap-3">
+                              {/* Quick Preset Button(s) next to Required/Selected */}
+                              {ROOM_AMENITY_PRESETS.filter(p => p.forRoomTypes.includes(roomType)).map((preset) => (
+                                <button
+                                  key={preset.label}
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setFormData(prev => ({
+                                      ...prev,
+                                      roomTypeAmenities: {
+                                        ...prev.roomTypeAmenities,
+                                        [roomType]: preset.amenities
+                                      }
+                                    }));
+                                  }}
+                                  className={`px-3 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider border hover:text-white transition-all cursor-pointer ${preset.color}`}
+                                >
+                                  + {preset.label} Preset
+                                </button>
+                              ))}
+
                               {/* Status pill badge */}
                               {isCompleted ? (
                                 <span className="flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 shadow-[0_0_10px_rgba(16,185,129,0.05)]">
@@ -2057,7 +2223,7 @@ const AddPropertyModal = ({
                                 <ChevronDown className="w-4 h-4" />
                               </div>
                             </div>
-                          </button>
+                          </div>
 
                           <AnimatePresence initial={false}>
                             {isRoomTypeExpanded && (
@@ -2253,182 +2419,6 @@ const AddPropertyModal = ({
                                       );
                                     })()}
                                   </div>
-                                  
-                                  {(() => {
-                                      const AMENITY_PRESETS = [
-                                        {
-                                          label: 'Standard Double Room',
-                                          amenities: [2007, 2008, 2009, 2010, 209, 204, 2011, 2025, 2026, 702, 501, 701, 2016, 301, 2012, 2013, 2014, 2015, 2001, 103, 2002, 2003, 106, 104, 2004, 102, 2017, 808, 2018, 804, 802, 1202, 2019, 2020, 2021],
-                                          color: 'bg-indigo-500/10 text-indigo-400 border-indigo-500/20 hover:bg-indigo-600',
-                                          forRoomTypes: ['Double Room'],
-                                        },
-                                        {
-                                          label: 'Standard Single Room',
-                                          amenities: [2007, 2008, 2009, 2010, 209, 204, 2011, 702, 501, 301, 701, 2012, 2013, 2014, 2001, 2002, 2003, 106, 104, 2004, 2005, 103, 2017, 808, 2018, 804, 1202, 2019, 2021],
-                                          color: 'bg-sky-500/10 text-sky-400 border-sky-500/20 hover:bg-sky-600',
-                                          forRoomTypes: ['Single Room'],
-                                        },
-                                        {
-                                          label: 'Standard Basic',
-                                          amenities: [103, 104, 106, 2001, 2002, 2003, 2004, 2007, 2008, 2009, 701, 501, 301, 1202],
-                                          color: 'bg-zinc-800/50 text-zinc-350 border-zinc-700/60 hover:bg-zinc-700',
-                                          forRoomTypes: ['Standard Room'],
-                                        },
-                                        {
-                                          label: 'Premium Luxury',
-                                          amenities: [103, 104, 106, 2001, 2002, 2003, 2004, 2007, 2008, 2009, 701, 501, 301, 1202, 2010, 209, 2011, 702, 2012, 2013, 2014, 2015, 2016, 802, 808, 2022, 2023, 2024, 2006],
-                                          color: 'bg-amber-500/10 text-amber-400 border-amber-500/20 hover:bg-amber-600',
-                                          forRoomTypes: [],
-                                        },
-                                        {
-                                          label: 'Home',
-                                          amenities: [103, 104, 106, 2001, 2002, 2003, 2004, 2007, 2008, 2009, 209, 702, 501, 301, 701, 2013, 801, 802, 807, 812, 2017, 1003, 1101],
-                                          color: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20 hover:bg-emerald-600',
-                                          forRoomTypes: ['Entire Home'],
-                                        },
-                                        {
-                                          label: 'Villa',
-                                          amenities: [103, 104, 106, 2001, 2002, 2003, 2004, 101, 2006, 2007, 2008, 2009, 209, 702, 501, 2016, 701, 2015, 2013, 801, 802, 803, 807, 812, 2017, 2022, 2023, 1001, 1002, 1003, 1004, 1101, 1102],
-                                          color: 'bg-rose-500/10 text-rose-400 border-rose-500/20 hover:bg-rose-600',
-                                          forRoomTypes: ['Entire Villa'],
-                                        },
-                                        {
-                                          label: 'Cottage',
-                                          amenities: [103, 104, 106, 2001, 2002, 2003, 2004, 2007, 2008, 2009, 209, 501, 301, 701, 808, 2018, 2014, 1001, 1003, 1005, 1006, 1101],
-                                          color: 'bg-teal-500/10 text-teal-400 border-teal-500/20 hover:bg-teal-600',
-                                          forRoomTypes: ['Cottage'],
-                                        },
-                                        {
-                                          label: 'Apartment',
-                                          amenities: [103, 104, 106, 2001, 2002, 2003, 2004, 2007, 2008, 2009, 209, 501, 301, 701, 2020, 801, 802, 803, 807, 812, 1001],
-                                          color: 'bg-purple-500/10 text-purple-400 border-purple-500/20 hover:bg-purple-600',
-                                          forRoomTypes: ['Entire Apartment', 'Ground Floor', '1st Floor', '2nd Floor', '3rd Floor', '4th Floor', '5th Floor', 'Penthouse'],
-                                        },
-                                        {
-                                          label: 'Standard Tent',
-                                          amenities: [103, 104, 2003, 2004, 2007, 2008, 2009, 701, 2013, 504, 2017, 1002, 1003, 1005],
-                                          color: 'bg-orange-500/10 text-orange-400 border-orange-500/20 hover:bg-orange-600',
-                                          forRoomTypes: ['Standard Tent'],
-                                        },
-                                        {
-                                          label: 'Luxury Tent',
-                                          amenities: [103, 104, 2003, 2004, 2007, 2008, 2009, 701, 2013, 504, 2017, 1001, 1002, 1003, 1004, 1005, 1006, 2001, 2002, 2010, 209],
-                                          color: 'bg-amber-500/10 text-amber-400 border-amber-500/20 hover:bg-amber-600',
-                                          forRoomTypes: ['Luxury Tent'],
-                                        },
-                                        {
-                                          label: 'Wooden Cabin',
-                                          amenities: [103, 104, 106, 2001, 2002, 2003, 2004, 2007, 2008, 2009, 2010, 209, 501, 301, 701, 2014, 808, 2018, 2017, 502, 1001, 1003, 1004, 1005, 1101],
-                                          color: 'bg-yellow-500/10 text-yellow-400 border-yellow-500/20 hover:bg-yellow-600',
-                                          forRoomTypes: [],
-                                        },
-                                        {
-                                          label: 'Dorm Bed',
-                                          amenities: [103, 104, 106, 2002, 2003, 2004, 2005, 2007, 2008, 2009, 209, 204, 501, 701, 2013, 2014, 1202, 2017],
-                                          color: 'bg-blue-500/10 text-blue-400 border-blue-500/20 hover:bg-blue-600',
-                                          forRoomTypes: ['Dorm Bed'],
-                                        },
-                                        {
-                                          label: 'AC Room',
-                                          amenities: [103, 104, 106, 2001, 2002, 2003, 2004, 2007, 2008, 2009, 2010, 209, 501, 301, 701, 2013, 2014, 808, 2017, 1202],
-                                          color: 'bg-cyan-500/10 text-cyan-400 border-cyan-500/20 hover:bg-cyan-600',
-                                          forRoomTypes: ['AC Room'],
-                                        },
-                                        {
-                                          label: 'Suite Room',
-                                          amenities: [103, 104, 106, 101, 2001, 2002, 2003, 2004, 2006, 2007, 2008, 2009, 2010, 209, 204, 2011, 2025, 2026, 702, 501, 701, 2016, 301, 2012, 2013, 2014, 2015, 802, 804, 808, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 1202],
-                                          color: 'bg-fuchsia-500/10 text-fuchsia-400 border-fuchsia-500/20 hover:bg-fuchsia-600',
-                                          forRoomTypes: ['Suite'],
-                                        },
-                                        {
-                                          label: 'Twin Room',
-                                          amenities: [2007, 2008, 2009, 2010, 209, 204, 2011, 702, 501, 701, 2016, 301, 2012, 2013, 2014, 2015, 2001, 103, 2002, 2003, 106, 104, 2004, 2017, 808, 2018, 804, 802, 1202, 2019, 2021],
-                                          color: 'bg-lime-500/10 text-lime-400 border-lime-500/20 hover:bg-lime-600',
-                                          forRoomTypes: ['Twin Room'],
-                                        },
-                                        {
-                                          label: 'Standard Wooden Room',
-                                          amenities: [103, 104, 106, 2001, 2002, 2003, 2004, 2007, 2008, 2009, 209, 501, 301, 701, 2014, 808, 2017, 1001, 1003, 1101],
-                                          color: 'bg-stone-500/10 text-stone-400 border-stone-500/20 hover:bg-stone-600',
-                                          forRoomTypes: ['Standard Wooden Room'],
-                                        },
-                                        {
-                                          label: 'Deluxe Wooden Cabin',
-                                          amenities: [103, 104, 106, 2001, 2002, 2003, 2004, 2006, 2007, 2008, 2009, 2010, 209, 501, 301, 701, 2014, 2015, 808, 2018, 2017, 502, 802, 1001, 1003, 1004, 1005, 1101, 2022, 2023],
-                                          color: 'bg-amber-600/10 text-amber-500 border-amber-600/20 hover:bg-amber-700',
-                                          forRoomTypes: ['Deluxe Wooden Cabin'],
-                                        },
-                                        {
-                                          label: 'Deluxe Room',
-                                          amenities: [103, 104, 106, 2001, 2002, 2003, 2004, 2007, 2008, 2009, 2010, 209, 501, 301, 701, 2013, 2014, 808, 2017, 1202, 2012, 2015, 2016],
-                                          color: 'bg-violet-500/10 text-violet-400 border-violet-500/20 hover:bg-violet-600',
-                                          forRoomTypes: ['Deluxe Room'],
-                                        },
-                                        {
-                                          label: 'Single Dorm Bed',
-                                          amenities: [103, 104, 106, 2002, 2003, 2004, 2005, 2007, 2008, 2009, 209, 204, 501, 701, 2013, 2014, 1202, 2017],
-                                          color: 'bg-indigo-500/10 text-indigo-400 border-indigo-500/20 hover:bg-indigo-600',
-                                          forRoomTypes: ['Single Bed'],
-                                        },
-                                        {
-                                          label: 'Double Dorm Bed',
-                                          amenities: [103, 104, 106, 2002, 2003, 2004, 2005, 2007, 2008, 2009, 209, 204, 501, 701, 2013, 2014, 1202, 2017],
-                                          color: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20 hover:bg-emerald-600',
-                                          forRoomTypes: ['Double Bed'],
-                                        },
-                                        {
-                                          label: 'AC Dorm Bed',
-                                          amenities: [103, 104, 106, 2001, 2002, 2003, 2004, 2007, 2008, 2009, 2010, 209, 501, 301, 701, 2013, 2014, 808, 2017, 1202],
-                                          color: 'bg-sky-500/10 text-sky-400 border-sky-500/20 hover:bg-sky-600',
-                                          forRoomTypes: ['AC Bed'],
-                                        },
-                                        {
-                                          label: 'Private Farm',
-                                          amenities: [701, 1101, 3001, 501, 3003, 103, 2017, 1202, 3004, 1102, 3005, 3006, 3007, 3008, 3009, 3010, 3011, 3017, 3018, 3019, 3020, 1002],
-                                          color: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20 hover:bg-emerald-600',
-                                          forRoomTypes: ['Private Farm'],
-                                        },
-                                        {
-                                          label: 'Farm Resort',
-                                          amenities: [701, 1101, 3001, 501, 3003, 103, 2017, 1202, 2019, 3004, 1102, 3005, 3006, 3007, 3008, 3009, 3010, 3011, 3013, 3014, 3017, 3021, 3022, 3023, 3026, 3027, 1002],
-                                          color: 'bg-teal-500/10 text-teal-400 border-teal-500/20 hover:bg-teal-600',
-                                          forRoomTypes: ['Farm Resort'],
-                                        },
-                                        {
-                                          label: 'Farmhouse',
-                                          amenities: [701, 1101, 3001, 501, 3002, 3003, 103, 2017, 1202, 3004, 3005, 3006, 3007, 3008, 3010, 3011, 3015, 3016, 3018, 3019, 3020, 3024, 3025, 1002, 1006],
-                                          color: 'bg-lime-500/10 text-lime-400 border-lime-500/20 hover:bg-lime-600',
-                                          forRoomTypes: ['Farmhouse'],
-                                        },
-                                      ];
-
-                                      const filteredPresets = AMENITY_PRESETS.filter(p => p.forRoomTypes.includes(roomType));
-
-                                      if (filteredPresets.length === 0) return null;
-
-                                      return (
-                                        <div className="bg-zinc-950/20 border border-zinc-800/80 p-4 rounded-2xl">
-                                          <div className="flex flex-wrap gap-2">
-                                            {filteredPresets.map(preset => (
-                                              <button
-                                                key={preset.label}
-                                                type="button"
-                                                onClick={() => setFormData(prev => ({
-                                                  ...prev,
-                                                  roomTypeAmenities: {
-                                                    ...prev.roomTypeAmenities,
-                                                    [roomType]: preset.amenities
-                                                  }
-                                                }))}
-                                                className={`px-3.5 py-2 rounded-xl text-[10px] font-extrabold uppercase tracking-wider border hover:text-white transition-all cursor-pointer ${preset.color}`}
-                                              >
-                                                {preset.label}
-                                              </button>
-                                            ))}
-                                          </div>
-                                        </div>
-                                      );
-                                    })()}
 
                                   <div className="flex justify-end pt-2">
                                     <button
