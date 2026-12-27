@@ -257,7 +257,13 @@ const UltraLuxuryHeroSection = ({ onSearch }: UltraLuxuryHeroSectionProps) => {
                   </span>
                 </button>
               </PopoverTrigger>
-              <PopoverContent className="w-52 p-1.5 border border-white/10 bg-black/70 backdrop-blur-2xl rounded-[1.5rem] shadow-[0_8px_32px_rgba(0,0,0,0.5)] mt-4 relative z-50" align="center">
+              <PopoverContent
+                side="bottom"
+                sideOffset={10}
+                align="center"
+                collisionPadding={{ top: 96, bottom: 16 }}
+                className="w-52 max-h-[min(320px,var(--radix-popover-content-available-height))] overflow-y-auto p-1.5 border border-white/10 bg-black/80 backdrop-blur-2xl rounded-[1.5rem] shadow-[0_8px_32px_rgba(0,0,0,0.5)] z-50"
+              >
                 <div className="grid grid-cols-1 gap-0.5">
                   {stayTypes.map((type) => (
                     <button

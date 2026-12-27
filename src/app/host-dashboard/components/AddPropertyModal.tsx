@@ -464,10 +464,78 @@ const AddPropertyModal = ({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
+  const compressImageForUpload = async (file: File): Promise<File> => {
+    if (!file.type.startsWith('image/') || file.type === 'image/gif' || file.size <= 1.5 * 1024 * 1024) {
+      return file;
+    }
+
+    return new Promise((resolve) => {
+      const img = new Image();
+      const objectUrl = URL.createObjectURL(file);
+      img.onload = () => {
+        URL.revokeObjectURL(objectUrl);
+        const maxDim = 1920;
+        let { width, height } = img;
+        if (width > maxDim || height > maxDim) {
+          if (width >= height) {
+            height = Math.round((height * maxDim) / width);
+            width = maxDim;
+          } else {
+            width = Math.round((width * maxDim) / height);
+            height = maxDim;
+          }
+        }
+
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(file);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, width, height);
+
+        const tryEncode = (quality: number) => {
+          canvas.toBlob(
+            (blob) => {
+              if (!blob) {
+                resolve(file);
+                return;
+              }
+              if (blob.size > 3.5 * 1024 * 1024 && quality > 0.5) {
+                tryEncode(quality - 0.15);
+                return;
+              }
+              const baseName = file.name.replace(/\.[^/.]+$/, '');
+              resolve(new File([blob], `${baseName}.jpg`, { type: 'image/jpeg' }));
+            },
+            'image/jpeg',
+            quality
+          );
+        };
+
+        tryEncode(0.82);
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(objectUrl);
+        resolve(file);
+      };
+      img.src = objectUrl;
+    });
+  };
+
   const uploadFileToSupabase = async (file: File, bucketName: string, folderPath: string): Promise<string> => {
+    const fileToUpload = await compressImageForUpload(file);
+
+    if (fileToUpload.size > 4 * 1024 * 1024) {
+      const sizeMb = (fileToUpload.size / (1024 * 1024)).toFixed(1);
+      throw new Error(`"${file.name}" is too large (${sizeMb} MB). Maximum upload size per file is 4 MB.`);
+    }
+
     // Use server-side API route to bypass Supabase RLS restrictions on storage uploads
     const uploadFormData = new FormData();
-    uploadFormData.append('file', file);
+    uploadFormData.append('file', fileToUpload);
     uploadFormData.append('bucket', bucketName);
     uploadFormData.append('folderPath', folderPath);
 
@@ -476,9 +544,19 @@ const AddPropertyModal = ({
       body: uploadFormData,
     });
 
-    const json = await res.json();
+    const rawText = await res.text();
+    let json: any = {};
+    try {
+      json = rawText ? JSON.parse(rawText) : {};
+    } catch {
+      if (res.status === 413 || rawText.toLowerCase().includes('request entity too large')) {
+        throw new Error(`"${file.name}" is too large to upload (max 4 MB per file). Please choose a smaller file.`);
+      }
+      throw new Error(`Failed to upload "${file.name}": ${rawText || `HTTP ${res.status}`}`);
+    }
+
     if (!res.ok || json.error) {
-      throw new Error(`Failed to upload file to ${bucketName}: ${json.error || 'Unknown error'}`);
+      throw new Error(`Failed to upload file to ${bucketName}: ${json.error || `HTTP ${res.status}`}`);
     }
 
     return json.url as string;

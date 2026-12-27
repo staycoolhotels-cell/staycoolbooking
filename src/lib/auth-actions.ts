@@ -16,6 +16,61 @@ import { checkRateLimit } from './rate-limiter';
 
 import crypto from 'crypto';
 
+const DISPOSABLE_EMAIL_DOMAINS = new Set([
+  'inboxkitten.com',
+  'mailinator.com',
+  'guerrillamail.com',
+  'guerrillamail.info',
+  'guerrillamail.net',
+  'guerrillamail.org',
+  'sharklasers.com',
+  'grr.la',
+  '10minutemail.com',
+  '10minutemail.net',
+  'temp-mail.org',
+  'tempmail.com',
+  'tempmail.net',
+  'tempail.com',
+  'yopmail.com',
+  'yopmail.fr',
+  'yopmail.net',
+  'throwawaymail.com',
+  'trashmail.com',
+  'trashmail.net',
+  'getnada.com',
+  'nada.email',
+  'maildrop.cc',
+  'dispostable.com',
+  'fakeinbox.com',
+  'mintemail.com',
+  'mohmal.com',
+  'emailondeck.com',
+  'getairmail.com',
+  'tempr.email',
+  'discard.email',
+  'mailnesia.com',
+  'mytemp.email',
+  'burnermail.io',
+  '33mail.com',
+  'harakirimail.com',
+  'spamgourmet.com',
+  'mailcatch.com',
+  'jetable.org',
+  'tempinbox.com',
+]);
+
+function isDisposableEmail(email: string): boolean {
+  const parts = email.toLowerCase().trim().split('@');
+  if (parts.length !== 2) return false;
+  const domain = parts[1];
+  for (const blocked of DISPOSABLE_EMAIL_DOMAINS) {
+    if (domain === blocked || domain.endsWith(`.${blocked}`)) {
+      return true;
+    }
+  }
+  return false;
+}
+
 async function enforceAuthRateLimit(action: string, identifier?: string): Promise<string | null> {
   try {
     const headersList = await headers();
@@ -152,6 +207,10 @@ export async function signUpUser(_prevState: string | undefined, formData: FormD
 
     return 'All fields are required.';
 
+  }
+
+  if (isDisposableEmail(email)) {
+    return 'Temporary or disposable email addresses are not allowed. Please use a valid email.';
   }
 
   const rateLimitErr = await enforceAuthRateLimit('signup', email.toLowerCase().trim());
