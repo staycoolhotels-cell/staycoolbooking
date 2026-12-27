@@ -857,7 +857,7 @@ export async function processCheckInAndPayout(bookingId: string, adminSupabase: 
             .from('payment_transfers')
             .update({
               transfer_status: 'failed',
-              failure_reason: rpError.message || 'Razorpay transfer failed',
+              failure_reason: rpError?.error?.description || rpError?.message || 'Razorpay transfer failed',
             })
             .eq('booking_id', bookingId);
         }

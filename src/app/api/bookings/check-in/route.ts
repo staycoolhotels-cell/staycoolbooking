@@ -259,7 +259,7 @@ export async function POST(req: Request) {
                         .from('payment_transfers')
                         .update({
                             transfer_status: 'failed',
-                            failure_reason: `Payment transfer split failed: ${trfErr.message || 'Unknown error'}`,
+                            failure_reason: `Payment transfer split failed: ${trfErr?.error?.description || trfErr?.message || 'Unknown error'}`,
                         })
                         .eq('booking_id', bookingId);
                 }

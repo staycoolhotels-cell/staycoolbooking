@@ -183,7 +183,7 @@ export default async function HostDashboardPage() {
     .filter(b => b.status === 'confirmed' || b.status === 'checked_in' || b.status === 'completed')
     .map(b => {
       const transfer = transferMap[b.id];
-      const paymentSummary = getBookingPaymentSummary(b);
+      const paymentSummary = getBookingPaymentSummary({ ...b, payment_transfers: transfer || null });
       const grossTotal = paymentSummary.isPartialCod
         ? paymentSummary.paidOnlineAmount
         : (Number(b.total_price) || 0);
