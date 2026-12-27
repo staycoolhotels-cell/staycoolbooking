@@ -497,6 +497,7 @@ const PropertyListingInteractive = ({ propertyData }: PropertyListingInteractive
                   roomTypeSpecs={propertyData.roomTypeSpecs}
                   totalBookings={propertyData.promoBookingsCount ?? propertyData.totalBookings}
                   discounts={propertyData.discounts || (propertyData.roomTypeAmenities as any)?._discounts}
+                  cancellationPolicy={propertyData.cancellationPolicy?.description}
                 />
               </div>
             </div>
@@ -551,6 +552,7 @@ const PropertyListingInteractive = ({ propertyData }: PropertyListingInteractive
                   roomTypeSpecs={propertyData.roomTypeSpecs}
                   totalBookings={propertyData.promoBookingsCount ?? propertyData.totalBookings}
                   discounts={propertyData.discounts || (propertyData.roomTypeAmenities as any)?._discounts}
+                  cancellationPolicy={propertyData.cancellationPolicy?.description}
                 />
               </div>
             </div>

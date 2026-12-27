@@ -363,7 +363,8 @@ const Step3_Payment = ({ bookingCart, filters, verificationData, onNext, onBack 
   const allowPartialCod = hostPaymentOptions?.allowPartialCod !== undefined
     ? Boolean(hostPaymentOptions.allowPartialCod)
     : hostPaymentOptions?.paymentOption !== 'full_online';
-  const advancePercentage = Number(hostPaymentOptions?.advancePercentage) || 25;
+  const rawAdvancePct = Number(hostPaymentOptions?.advancePercentage);
+  const advancePercentage = rawAdvancePct >= 30 && rawAdvancePct <= 50 ? rawAdvancePct : 30;
 
   const [selectedPaymentOption, setSelectedPaymentOption] = useState<'full_online' | 'partial_cod'>(() =>
     allowFullOnline ? 'full_online' : 'partial_cod'

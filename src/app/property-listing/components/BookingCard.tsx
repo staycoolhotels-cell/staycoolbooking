@@ -44,6 +44,7 @@ interface BookingCardProps {
   roomTypeSpecs?: Record<string, { guestsCount?: number; bed?: string; sqft?: string | number; view?: string }>;
   totalBookings?: number;
   discounts?: any;
+  cancellationPolicy?: string;
 }
 
 const BookingCard = ({
@@ -68,7 +69,9 @@ const BookingCard = ({
   roomTypeSpecs = {},
   totalBookings = 0,
   discounts = null,
+  cancellationPolicy = 'Standard',
 }: BookingCardProps) => {
+  const isTieredPolicy = (cancellationPolicy || '').toLowerCase().includes('tier');
   const router = useRouter();
   const [isHydrated, setIsHydrated] = useState(false);
   const [checkIn, setCheckIn] = useState<Date | null>(() => {
@@ -1648,7 +1651,11 @@ const BookingCard = ({
                       <div className="space-y-1 mt-1">
                         <div className="flex items-center gap-2 text-amber-500/70">
                           <Icon name="ExclamationTriangleIcon" size={12} />
-                          <span className="text-[11px] font-semibold">70% refund will apply before check-in</span>
+                          <span className="text-[11px] font-semibold">
+                            {isTieredPolicy
+                              ? 'Tiered refund applies (100% / 70% / 50% / 30% based on timing)'
+                              : '70% refund will apply before check-in'}
+                          </span>
                         </div>
                       </div>
                     </div>
@@ -2173,7 +2180,11 @@ const BookingCard = ({
                       <div className="space-y-1.5 mt-1.5">
                         <div className="flex items-center gap-2 text-amber-500/70">
                           <Icon name="ExclamationTriangleIcon" size={12} />
-                          <span className="text-[11px] font-semibold">70% refund will apply before check-in</span>
+                          <span className="text-[11px] font-semibold">
+                            {isTieredPolicy
+                              ? 'Tiered refund applies (100% / 70% / 50% / 30% based on timing)'
+                              : '70% refund will apply before check-in'}
+                          </span>
                         </div>
                       </div>
                     </div>

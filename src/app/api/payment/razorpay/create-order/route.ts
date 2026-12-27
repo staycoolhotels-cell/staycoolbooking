@@ -69,7 +69,9 @@ export async function POST(req: Request) {
             ? Boolean(hostPaymentOptions.allowPartialCod)
             : hostPaymentOptions?.paymentOption !== 'full_online';
         const isPartialCod = paymentOption === 'partial_cod' && allowPartialCod;
-        const advancePercentage = isPartialCod ? (Number(hostPaymentOptions?.advancePercentage) || 25) : 100;
+        const rawAdvancePct = Number(hostPaymentOptions?.advancePercentage);
+        const clampedAdvancePct = rawAdvancePct >= 30 && rawAdvancePct <= 50 ? rawAdvancePct : 30;
+        const advancePercentage = isPartialCod ? clampedAdvancePct : 100;
         const totalAmount = isPartialCod
             ? Math.max(1, Math.round((fullBookingAmount * advancePercentage) / 100))
             : fullBookingAmount;
