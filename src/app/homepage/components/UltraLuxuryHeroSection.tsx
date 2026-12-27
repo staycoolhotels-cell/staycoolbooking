@@ -3,7 +3,7 @@
 import React from 'react';
 import { motion, Variants, useScroll, useTransform } from 'framer-motion';
 import { Button, TextField } from '@mui/material';
-import { Search, MapPin, Star, Shield, Award, X, Home, Building, Tent, Building2, Palmtree, Bed, Hotel, Sofa, LayoutGrid } from 'lucide-react';
+import { Search, MapPin, Star, Shield, Award, X, Home, Building, Tent, Building2, Palmtree, Bed, Hotel, Sofa, LayoutGrid, Trees } from 'lucide-react';
 import AppImage from '@/components/ui/AppImage';
 
 import { DateRange } from 'react-day-picker';
@@ -27,6 +27,7 @@ const UltraLuxuryHeroSection = ({ onSearch }: UltraLuxuryHeroSectionProps) => {
     { id: 'hotel', name: 'Hotel Rooms', icon: Hotel },
     { id: 'homestay', name: 'Home Stays', icon: Home },
     { id: 'villa', name: 'Villas', icon: Building2 },
+    { id: 'farmstay', name: 'Farm Stays', icon: Trees },
     { id: 'tent', name: 'Tents', icon: Tent },
     { id: 'wooden', name: 'Wooden Stays', icon: Sofa },
     { id: 'dormitory', name: 'Dormitory Stays', icon: Bed },

@@ -70,6 +70,7 @@ const BookingHistory = ({ bookings, guestId, transactions = [], onStatusChange }
         if (lower === 'hotel') return 'Hotels';
         if (lower === 'homestay') return 'Homestays';
         if (lower === 'villa') return 'Villas';
+        if (lower === 'farmstay') return 'Farm Stays';
         if (lower === 'tent') return 'Tents';
         if (lower === 'wooden') return 'Wooden Stays';
         if (lower === 'dormitory') return 'Dormitory Stays';
@@ -85,6 +86,7 @@ const BookingHistory = ({ bookings, guestId, transactions = [], onStatusChange }
 
     const getNormalizedType = (prop?: Partial<Property>) => {
         const rawType = (prop?.type || prop?.tier || 'stay').toLowerCase();
+        if (rawType.includes('farm')) return 'farmstay';
         if (rawType.includes('hotel')) return 'hotel';
         if (rawType.includes('homestay') || rawType.includes('home')) return 'homestay';
         if (rawType.includes('tent') || rawType.includes('camp')) return 'tent';

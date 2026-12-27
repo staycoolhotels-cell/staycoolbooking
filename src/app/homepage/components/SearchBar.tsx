@@ -36,6 +36,7 @@ const SearchBar = ({ onSearch }: SearchBarProps) => {
     { value: 'hotel', label: 'Hotel Rooms', icon: 'BuildingOffice2Icon' },
     { value: 'homestay', label: 'Home Stays', icon: 'HomeIcon' },
     { value: 'villa', label: 'Villas', icon: 'VillaIcon' },
+    { value: 'farmstay', label: 'Farm Stays', icon: 'HomeModernIcon' },
     { value: 'tent', label: 'Tents', icon: 'TentIcon' },
     { value: 'wooden', label: 'Wooden Stays', icon: 'HomeModernIcon' },
     { value: 'dormitory', label: 'Dormitory Stays', icon: 'UserGroupIcon' },
