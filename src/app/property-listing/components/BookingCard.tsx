@@ -6,7 +6,7 @@ import Icon from '@/components/ui/AppIcon';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
 import { format } from 'date-fns';
-import { DatePicker } from '@mui/x-date-pickers/DatePicker';
+import SingleRangeCalendar from '@/components/ui/SingleRangeCalendar';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'; // Assuming simple tabs or I'll use custom
 import ConfirmationModal from './ConfirmationModal';
 import { supabase } from '@/lib/supabaseClient'; // Ensure this matches your project structure
@@ -132,8 +132,8 @@ const BookingCard = ({
   const [availableRoomsList, setAvailableRoomsList] = useState<any[]>([]);
   const [selectedRoomIds, setSelectedRoomIds] = useState<string[]>([]);
   const [loadingRooms, setLoadingRooms] = useState(false);
-  const [isCheckInOpen, setIsCheckInOpen] = useState(false);
-  const [isCheckOutOpen, setIsCheckOutOpen] = useState(false);
+  const [isCalendarOpen, setIsCalendarOpen] = useState(false);
+  const [activeDateField, setActiveDateField] = useState<'checkIn' | 'checkOut'>('checkIn');
   const [isOnline, setIsOnline] = useState(true);
   const [selectedRoomCountsByType, setSelectedRoomCountsByType] = useState<Record<string, number>>({});
   const [blockedDateRanges, setBlockedDateRanges] = useState<{ start: string; end: string }[]>([]);
@@ -1337,17 +1337,19 @@ const BookingCard = ({
             {/* Active Discounts & Offers */}
             {renderActiveOffersSection()}
 
-            {/* Date Pickers (Check-in & Check-out) */}
-            <div className="flex gap-2.5 mb-4">
+            {/* Date Pickers (Unified Single Calendar for Check-in & Check-out) */}
+            <div className="flex gap-2.5 mb-2">
               {/* Check-in */}
               <div
-                className="flex-1 bg-[#0c121e]/90 border border-slate-800 rounded-2xl p-3 cursor-pointer hover:border-sky-500/50 transition-colors relative"
+                className={`flex-1 bg-[#0c121e]/90 border rounded-2xl p-3 cursor-pointer transition-colors relative ${
+                  isCalendarOpen && activeDateField === 'checkIn'
+                    ? 'border-sky-400 ring-1 ring-sky-400/30'
+                    : 'border-slate-800 hover:border-sky-500/50'
+                }`}
                 onClick={(e) => {
                   e.stopPropagation();
-                  if (!isCheckInOpen) {
-                    setIsCheckOutOpen(false);
-                    setIsCheckInOpen(true);
-                  }
+                  setActiveDateField('checkIn');
+                  setIsCalendarOpen((prev) => (activeDateField === 'checkIn' ? !prev : true));
                 }}
               >
                 <div className="flex items-center justify-between">
@@ -1361,54 +1363,19 @@ const BookingCard = ({
                   </div>
                   <Icon name="CalendarIcon" size={18} className="text-sky-400 shrink-0" />
                 </div>
-                <div className="opacity-0 absolute inset-0 pointer-events-none">
-                  <DatePicker
-                    value={checkIn}
-                    shouldDisableDate={isDateBlocked}
-                    onChange={(newValue) => {
-                      setCheckIn(newValue);
-                      if (newValue) {
-                        setIsCheckInOpen(false);
-                        if (checkOut && newValue >= checkOut) {
-                          setCheckOut(null);
-                        }
-                        setTimeout(() => {
-                          setIsCheckOutOpen(true);
-                        }, 400);
-                      }
-                    }}
-                    open={isCheckInOpen}
-                    onOpen={() => {
-                      setIsCheckOutOpen(false);
-                      setIsCheckInOpen(true);
-                    }}
-                    onClose={() => setIsCheckInOpen(false)}
-                    minDate={new Date()}
-                    format="dd MM yyyy"
-                    desktopModeMediaQuery="@media (min-width: 0px)"
-                    slotProps={{
-                      textField: {
-                        size: 'small',
-                        placeholder: 'DD MM YYYY',
-                        onKeyDown: (e: React.KeyboardEvent) => e.preventDefault(),
-                        inputProps: { readOnly: true },
-                      },
-                      popper: { sx: popperSx }
-                    }}
-                    sx={datePickerSx}
-                  />
-                </div>
               </div>
 
               {/* Check-out */}
               <div
-                className="flex-1 bg-[#0c121e]/90 border border-slate-800 rounded-2xl p-3 cursor-pointer hover:border-sky-500/50 transition-colors relative"
+                className={`flex-1 bg-[#0c121e]/90 border rounded-2xl p-3 cursor-pointer transition-colors relative ${
+                  isCalendarOpen && activeDateField === 'checkOut'
+                    ? 'border-sky-400 ring-1 ring-sky-400/30'
+                    : 'border-slate-800 hover:border-sky-500/50'
+                }`}
                 onClick={(e) => {
                   e.stopPropagation();
-                  if (!isCheckOutOpen) {
-                    setIsCheckInOpen(false);
-                    setIsCheckOutOpen(true);
-                  }
+                  setActiveDateField('checkOut');
+                  setIsCalendarOpen((prev) => (activeDateField === 'checkOut' ? !prev : true));
                 }}
               >
                 <div className="flex items-center justify-between">
@@ -1422,39 +1389,26 @@ const BookingCard = ({
                   </div>
                   <Icon name="CalendarIcon" size={18} className="text-sky-400 shrink-0" />
                 </div>
-                <div className="opacity-0 absolute inset-0 pointer-events-none">
-                  <DatePicker
-                    value={checkOut}
-                    shouldDisableDate={isCheckOutDateBlocked}
-                    onChange={(newValue) => {
-                      setCheckOut(newValue);
-                      if (newValue) {
-                        setIsCheckOutOpen(false);
-                      }
-                    }}
-                    open={isCheckOutOpen}
-                    onOpen={() => {
-                      setIsCheckInOpen(false);
-                      setIsCheckOutOpen(true);
-                    }}
-                    onClose={() => setIsCheckOutOpen(false)}
-                    minDate={checkIn || new Date()}
-                    format="dd MM yyyy"
-                    desktopModeMediaQuery="@media (min-width: 0px)"
-                    slotProps={{
-                      textField: {
-                        size: 'small',
-                        placeholder: 'DD MM YYYY',
-                        onKeyDown: (e: React.KeyboardEvent) => e.preventDefault(),
-                        inputProps: { readOnly: true },
-                      },
-                      popper: { sx: popperSx }
-                    }}
-                    sx={datePickerSx}
-                  />
-                </div>
               </div>
             </div>
+
+            <SingleRangeCalendar
+              isOpen={isCalendarOpen}
+              onClose={() => setIsCalendarOpen(false)}
+              checkIn={checkIn}
+              checkOut={checkOut}
+              activeField={activeDateField}
+              onActiveFieldChange={setActiveDateField}
+              onSelectCheckIn={(date) => {
+                setCheckIn(date);
+                if (checkOut && date >= checkOut) {
+                  setCheckOut(null);
+                }
+              }}
+              onSelectCheckOut={(date) => setCheckOut(date)}
+              isCheckInDisabled={isDateBlocked}
+              isCheckOutDisabled={isCheckOutDateBlocked}
+            />
 
             {/* Guest Selection for Hotel/Resort */}
             <div className="p-3 bg-[#0c121e]/90 border border-slate-800 rounded-2xl flex justify-between items-center mb-4 group hover:border-sky-500/50 transition-colors">
@@ -1920,108 +1874,74 @@ const BookingCard = ({
             {/* Booking Form Interface */}
             <div className="space-y-3 mb-5">
 
-              {/* Date Pickers */}
-              <div className="flex gap-1">
+              {/* Date Pickers (Unified Single Calendar) */}
+              <div className="flex gap-1.5">
                 {/* Check-in */}
                 <div
-                  className="flex-1 select-none bg-gray-900/80 border border-gray-700/60 rounded-xl hover:border-sky-500/40 transition-colors overflow-hidden cursor-pointer"
+                  className={`flex-1 select-none bg-gray-900/80 border rounded-xl transition-colors overflow-hidden cursor-pointer ${
+                    isCalendarOpen && activeDateField === 'checkIn'
+                      ? 'border-sky-400 ring-1 ring-sky-400/30'
+                      : 'border-gray-700/60 hover:border-sky-500/40'
+                  }`}
                   onClick={(e) => {
                     e.stopPropagation();
-                    if (!isCheckInOpen) {
-                      setIsCheckOutOpen(false);
-                      setIsCheckInOpen(true);
-                    }
+                    setActiveDateField('checkIn');
+                    setIsCalendarOpen((prev) => (activeDateField === 'checkIn' ? !prev : true));
                   }}
                 >
-                  <div className="px-1 pt-2 pb-1 relative">
-                    <p className="text-[9px] font-bold text-sky-300/80 uppercase tracking-wider mb-0.5 group-hover:text-sky-400 transition-colors">Check-in</p>
-                    <DatePicker
-                      value={checkIn}
-                      shouldDisableDate={isDateBlocked}
-                      onChange={(newValue) => {
-                        setCheckIn(newValue);
-                        if (newValue) {
-                          setIsCheckInOpen(false);
-                          // Clear checkout if it's before new checkin
-                          if (checkOut && newValue >= checkOut) {
-                            setCheckOut(null);
-                          }
-                          // More substantial timeout to ensure popper removal and transition completion
-                          setTimeout(() => {
-                            setIsCheckOutOpen(true);
-                          }, 400);
-                        }
-                      }}
-                      open={isCheckInOpen}
-                      onOpen={() => {
-                        setIsCheckOutOpen(false);
-                        setIsCheckInOpen(true);
-                      }}
-                      onClose={() => setIsCheckInOpen(false)}
-                      minDate={new Date()}
-                      format="dd MM yyyy"
-                      desktopModeMediaQuery="@media (min-width: 0px)"
-                      slotProps={{
-                        textField: {
-                          size: 'small',
-                          placeholder: 'DD MM YYYY',
-                          onKeyDown: (e: React.KeyboardEvent) => e.preventDefault(),
-                          inputProps: { readOnly: true },
-                        },
-                        popper: { sx: popperSx }
-                      }}
-                      sx={datePickerSx}
-                    />
-                    <div className="absolute inset-0 z-10" />
+                  <div className="px-3 py-2.5 flex items-center justify-between gap-2">
+                    <div>
+                      <p className="text-[9px] font-bold text-sky-300/80 uppercase tracking-wider mb-0.5">Check-in</p>
+                      <p className={`text-xs sm:text-sm ${checkIn ? 'font-bold text-white' : 'font-medium text-slate-400'}`}>
+                        {checkIn ? format(checkIn, 'dd MM yyyy') : 'Select Date'}
+                      </p>
+                    </div>
+                    <Icon name="CalendarIcon" size={16} className="text-sky-400 shrink-0" />
                   </div>
                 </div>
 
                 {/* Check-out */}
                 <div
-                  className="flex-1 select-none bg-gray-900/80 border border-gray-700/60 rounded-xl hover:border-sky-500/40 transition-colors overflow-hidden cursor-pointer"
+                  className={`flex-1 select-none bg-gray-900/80 border rounded-xl transition-colors overflow-hidden cursor-pointer ${
+                    isCalendarOpen && activeDateField === 'checkOut'
+                      ? 'border-sky-400 ring-1 ring-sky-400/30'
+                      : 'border-gray-700/60 hover:border-sky-500/40'
+                  }`}
                   onClick={(e) => {
                     e.stopPropagation();
-                    if (!isCheckOutOpen) {
-                      setIsCheckInOpen(false);
-                      setIsCheckOutOpen(true);
-                    }
+                    setActiveDateField('checkOut');
+                    setIsCalendarOpen((prev) => (activeDateField === 'checkOut' ? !prev : true));
                   }}
                 >
-                  <div className="px-1 pt-2 pb-1 relative">
-                    <p className="text-[9px] font-bold text-sky-300/80 uppercase tracking-wider mb-0.5 group-hover:text-sky-400 transition-colors">Check-out</p>
-                    <DatePicker
-                      value={checkOut}
-                      shouldDisableDate={isCheckOutDateBlocked}
-                      onChange={(newValue) => {
-                        setCheckOut(newValue);
-                        if (newValue) {
-                          setIsCheckOutOpen(false);
-                        }
-                      }}
-                      open={isCheckOutOpen}
-                      onOpen={() => {
-                        setIsCheckInOpen(false);
-                        setIsCheckOutOpen(true);
-                      }}
-                      onClose={() => setIsCheckOutOpen(false)}
-                      minDate={checkIn || new Date()}
-                      format="dd MM yyyy"
-                      desktopModeMediaQuery="@media (min-width: 0px)"
-                      slotProps={{
-                        textField: {
-                          size: 'small',
-                          placeholder: 'DD MM YYYY',
-                          onKeyDown: (e: React.KeyboardEvent) => e.preventDefault(),
-                          inputProps: { readOnly: true },
-                        },
-                        popper: { sx: popperSx }
-                      }}
-                      sx={datePickerSx}
-                    />
-                    <div className="absolute inset-0 z-10" />
+                  <div className="px-3 py-2.5 flex items-center justify-between gap-2">
+                    <div>
+                      <p className="text-[9px] font-bold text-sky-300/80 uppercase tracking-wider mb-0.5">Check-out</p>
+                      <p className={`text-xs sm:text-sm ${checkOut ? 'font-bold text-white' : 'font-medium text-slate-400'}`}>
+                        {checkOut ? format(checkOut, 'dd MM yyyy') : 'Select Date'}
+                      </p>
+                    </div>
+                    <Icon name="CalendarIcon" size={16} className="text-sky-400 shrink-0" />
                   </div>
                 </div>
               </div>
+
+              <SingleRangeCalendar
+                isOpen={isCalendarOpen}
+                onClose={() => setIsCalendarOpen(false)}
+                checkIn={checkIn}
+                checkOut={checkOut}
+                activeField={activeDateField}
+                onActiveFieldChange={setActiveDateField}
+                onSelectCheckIn={(date) => {
+                  setCheckIn(date);
+                  if (checkOut && date >= checkOut) {
+                    setCheckOut(null);
+                  }
+                }}
+                onSelectCheckOut={(date) => setCheckOut(date)}
+                isCheckInDisabled={isDateBlocked}
+                isCheckOutDisabled={isCheckOutDateBlocked}
+              />
 
               {/* Guest Input */}
               <div className="p-3 bg-gray-900/80 border border-gray-700/60 rounded-xl flex justify-between items-center group">

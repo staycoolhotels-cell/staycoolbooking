@@ -2433,7 +2433,7 @@ const AddPropertyModal = ({
                                   <div className="flex justify-end pt-2">
                                     <button
                                       type="button"
-                                      onClick={() => setExpandedRoomTypeAmenities(prev => ({
+                                      onClick={() => setExpandedRoomTypes(prev => ({
                                         ...prev,
                                         [roomType]: false,
                                       }))}
