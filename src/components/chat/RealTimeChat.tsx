@@ -23,6 +23,7 @@ interface RealTimeChatProps {
     propertyId?: string;
     contextTitle?: string;
     containerHeight?: string;
+    initialMessages?: Message[];
 }
 
 const RealTimeChat: React.FC<RealTimeChatProps> = ({
@@ -30,15 +31,16 @@ const RealTimeChat: React.FC<RealTimeChatProps> = ({
     otherUser,
     propertyId,
     containerHeight,
+    initialMessages,
 }) => {
     const supabase = createBrowserClient(
         process.env.NEXT_PUBLIC_SUPABASE_URL!,
         process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
     );
 
-    const [messages, setMessages] = useState<Message[]>([]);
+    const [messages, setMessages] = useState<Message[]>(initialMessages || []);
     const [newMessage, setNewMessage] = useState('');
-    const [isLoading, setIsLoading] = useState(true);
+    const [isLoading, setIsLoading] = useState(!(initialMessages && initialMessages.length > 0));
     const messagesEndRef = useRef<HTMLDivElement>(null);
 
     const scrollToBottom = () => {
@@ -46,16 +48,20 @@ const RealTimeChat: React.FC<RealTimeChatProps> = ({
     };
 
     const fetchMessages = async () => {
-        setIsLoading(true);
+        if (!initialMessages || initialMessages.length === 0) {
+            setIsLoading(true);
+        }
         const { data, error } = await supabase
             .from('messages')
             .select('*')
             .or(`and(sender_id.eq.${currentUser.id},receiver_id.eq.${otherUser.id}),and(sender_id.eq.${otherUser.id},receiver_id.eq.${currentUser.id})`)
             .order('created_at', { ascending: true });
 
-        if (!error) {
-            setMessages(data || []);
-            const unreadIds = data?.filter(m => m.receiver_id === currentUser.id && !m.is_read).map(m => m.id) || [];
+        if (!error && data) {
+            if (data.length > 0 || !initialMessages || initialMessages.length === 0) {
+                setMessages(data);
+            }
+            const unreadIds = data.filter(m => m.receiver_id === currentUser.id && !m.is_read).map(m => m.id);
             if (unreadIds.length > 0) {
                 await supabase.from('messages').update({ is_read: true }).in('id', unreadIds);
             }
@@ -64,6 +70,10 @@ const RealTimeChat: React.FC<RealTimeChatProps> = ({
     };
 
     useEffect(() => {
+        if (initialMessages && initialMessages.length > 0) {
+            setMessages(initialMessages);
+            setIsLoading(false);
+        }
         fetchMessages();
         const channel = supabase
             .channel(`chat-${currentUser.id}-${otherUser.id}`)

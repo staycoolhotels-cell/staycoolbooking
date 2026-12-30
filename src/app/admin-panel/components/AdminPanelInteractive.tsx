@@ -271,6 +271,9 @@ const AdminPanelInteractive = ({ adminData }: { adminData: { profiles: User[], a
   const [inboxAdmin, setInboxAdmin] = useState<{ id: string; name: string } | null>(
     initialAdminUser ? { id: initialAdminUser.id, name: initialAdminUser.name || 'Admin' } : null
   );
+  const [allSupportMessages, setAllSupportMessages] = useState<any[]>(() =>
+    (adminData.supportThreads as any[]) || []
+  );
   const [inboxThreads, setInboxThreads] = useState<any[]>(() =>
     buildAdminInboxThreads((adminData.supportThreads as any[]) || [], initialAdminUser?.id)
   );
@@ -300,6 +303,7 @@ const AdminPanelInteractive = ({ adminData }: { adminData: { profiles: User[], a
       if (!adminData.supportThreads || adminData.supportThreads.length === 0) {
         const allMessages = await getAdminThreads();
         if (mounted && allMessages) {
+          setAllSupportMessages(allMessages);
           setInboxThreads(buildAdminInboxThreads(allMessages, resolvedAdminId));
           setMonitorThreads(buildHostGuestMonitorThreads(allMessages));
         }
@@ -312,6 +316,7 @@ const AdminPanelInteractive = ({ adminData }: { adminData: { profiles: User[], a
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, async () => {
         const allMessages = await getAdminThreads();
         if (mounted && allMessages) {
+          setAllSupportMessages(allMessages);
           setInboxThreads(buildAdminInboxThreads(allMessages, resolvedAdminId));
           const updatedMonitor = buildHostGuestMonitorThreads(allMessages);
           setMonitorThreads(updatedMonitor);
@@ -1851,6 +1856,18 @@ const AdminPanelInteractive = ({ adminData }: { adminData: { profiles: User[], a
                     currentUser={inboxAdmin}
                     otherUser={selectedInboxThread.user}
                     contextTitle="Platform Support"
+                    initialMessages={allSupportMessages
+                      .filter(
+                        (m: any) =>
+                          (m.sender_id === selectedInboxThread.user.id &&
+                            (m.receiver?.role === 'admin' || m.receiver_id === inboxAdmin.id)) ||
+                          (m.receiver_id === selectedInboxThread.user.id &&
+                            (m.sender?.role === 'admin' || m.sender_id === inboxAdmin.id))
+                      )
+                      .sort(
+                        (a: any, b: any) =>
+                          new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
+                      )}
                   />
                 </div>
               </div>
