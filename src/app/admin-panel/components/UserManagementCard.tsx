@@ -49,6 +49,9 @@ const UserManagementCard = ({ user, onManage }: UserManagementCardProps) => {
           <div className="min-w-0">
             <h4 className="font-heading font-bold text-zinc-100 text-base tracking-wide drop-shadow-sm truncate">{user.name || 'N/A'}</h4>
             <p className="text-xs text-zinc-400 font-medium tracking-wide truncate">{user.email || 'N/A'}</p>
+            {user.phone && (
+              <p className="text-[11px] text-sky-400/90 font-mono truncate mt-0.5">{user.phone}</p>
+            )}
           </div>
         </div>
         <span

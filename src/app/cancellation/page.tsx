@@ -118,7 +118,7 @@ const CancellationPolicyPage = () => {
                                     <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 mt-2 flex-shrink-0" />
                                     <p className="text-sm text-zinc-400 leading-relaxed">
                                         <strong className="text-zinc-100 block mb-0.5">Free Cancellation Protection (₹70)</strong>
-                                        Available at booking checkout. If selected, guests receive a 100% full refund of the base booking price if cancelled anytime before check-in. The ₹70 protection fee is non-refundable.
+                                        Available at booking checkout for Standard Policy properties. If selected, guests receive a 100% full refund of the base booking price if cancelled anytime before check-in. The ₹70 protection fee is non-refundable.
                                     </p>
                                 </li>
                                 <li className="flex items-start gap-3">

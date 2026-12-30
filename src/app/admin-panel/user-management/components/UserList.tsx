@@ -246,6 +246,7 @@ const UserList = ({ initialUsers }: UserListProps) => {
         (user) =>
           user.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
           user.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (user.phone && user.phone.toLowerCase().includes(searchTerm.toLowerCase())) ||
           user.id.toLowerCase().includes(searchTerm.toLowerCase())
       );
     }
@@ -489,6 +490,9 @@ const UserList = ({ initialUsers }: UserListProps) => {
                     <div className="min-w-0 flex-1">
                       <p className="font-semibold text-white truncate">{highlightMatch(user.name, searchTerm)}</p>
                       <p className="text-xs text-zinc-400 truncate">{highlightMatch(user.email, searchTerm)}</p>
+                      {user.phone && (
+                        <p className="text-[11px] text-sky-400/90 font-mono truncate mt-0.5">{highlightMatch(user.phone, searchTerm)}</p>
+                      )}
                     </div>
                     <Badge
                       className={`shrink-0 px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider ${
@@ -639,7 +643,10 @@ const UserList = ({ initialUsers }: UserListProps) => {
                         </div>
                       </td>
                       <td className="px-6 py-4 text-sm text-zinc-400">
-                        {highlightMatch(user.email, searchTerm)}
+                        <div>{highlightMatch(user.email, searchTerm)}</div>
+                        {user.phone && (
+                          <div className="text-xs text-sky-400/90 font-mono mt-0.5">{highlightMatch(user.phone, searchTerm)}</div>
+                        )}
                       </td>
                       <td className="px-6 py-4">
                         <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest bg-zinc-800/50 px-2 py-1 rounded">

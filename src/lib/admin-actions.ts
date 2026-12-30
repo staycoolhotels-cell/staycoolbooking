@@ -679,6 +679,7 @@ export async function syncAndFetchUsers() {
         id: user.id,
         email: user.email,
         name: name,
+        phone: user.phone || user.user_metadata?.phone || null,
         role: role,
         status: status,
         avatar_url: user.user_metadata?.avatar_url || null
@@ -689,11 +690,12 @@ export async function syncAndFetchUsers() {
   // 5. Fetch final list of public users
   const { data: finalPublicUsers } = await supabase.from('users').select('*');
 
-  // 6. Enrich with metadata for rejection_reason (fallback)
+  // 6. Enrich with metadata for rejection_reason & phone (fallback)
   const enrichedUsers = (finalPublicUsers || []).map(user => {
     const authUser = authUsers.find(au => au.id === user.id);
     return {
       ...user,
+      phone: user.phone || authUser?.phone || authUser?.user_metadata?.phone || null,
       rejection_reason: user.rejection_reason || authUser?.user_metadata?.rejection_reason
     };
   });
@@ -1005,7 +1007,8 @@ export async function getAdminThreads() {
   const { data: messages, error } = await supabase
     .from('messages')
     .select('*, sender:sender_id(id, name, role), receiver:receiver_id(id, name, role)')
-    .order('created_at', { ascending: false });
+    .order('created_at', { ascending: false })
+    .limit(500);
 
   if (error) {
     console.error('Error fetching admin threads:', error);

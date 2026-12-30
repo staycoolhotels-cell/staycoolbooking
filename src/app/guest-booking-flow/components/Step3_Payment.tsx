@@ -351,8 +351,9 @@ const Step3_Payment = ({ bookingCart, filters, verificationData, onNext, onBack 
     return sum + ((amenity.price || 0) * count);
   }, 0);
 
-  const freeCancellationFee = filters.hasFreeCancellation ? 70 : 0;
   const isTieredPolicy = (property?.cancellation_policy || '').toLowerCase().includes('tier');
+  const isFreeCancellationActive = !isTieredPolicy && filters.hasFreeCancellation;
+  const freeCancellationFee = isFreeCancellationActive ? 70 : 0;
   const total = discountedSubtotal + serviceFee + amenitiesTotal + freeCancellationFee;
 
   // Host-configured Payment Options
@@ -412,7 +413,7 @@ const Step3_Payment = ({ bookingCart, filters, verificationData, onNext, onBack 
         bulkBookingDiscount: discountPercentage,
         amenities: selectedAmenitiesList,
         selectedRoomIds: parsedRoomIds,
-        hasFreeCancellation: filters.hasFreeCancellation,
+        hasFreeCancellation: isFreeCancellationActive,
         freeCancellationFee: freeCancellationFee,
         serviceFee: serviceFee,
         fullName: verificationData?.fullName,
@@ -601,24 +602,26 @@ const Step3_Payment = ({ bookingCart, filters, verificationData, onNext, onBack 
               <div className="mt-3 pt-3 border-t border-white/10">
 
             {/* Cancellation Policy Cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-3">
-              <div className={`p-3 rounded-xl border ${filters.hasFreeCancellation ? 'bg-sky-500/15 border-sky-500/40 ring-1 ring-sky-500/30' : 'bg-zinc-900/60 border-zinc-800'}`}>
-                <div className="flex items-center justify-between mb-1">
-                  <span className="text-[10px] font-black uppercase tracking-wider text-sky-400">With Free Cancellation (₹70)</span>
-                  {filters.hasFreeCancellation && (
-                    <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-sky-500/20 text-sky-300 border border-sky-500/30">Active</span>
-                  )}
+            <div className={`grid grid-cols-1 ${isTieredPolicy ? '' : 'sm:grid-cols-2'} gap-2.5 mb-3`}>
+              {!isTieredPolicy && (
+                <div className={`p-3 rounded-xl border ${isFreeCancellationActive ? 'bg-sky-500/15 border-sky-500/40 ring-1 ring-sky-500/30' : 'bg-zinc-900/60 border-zinc-800'}`}>
+                  <div className="flex items-center justify-between mb-1">
+                    <span className="text-[10px] font-black uppercase tracking-wider text-sky-400">With Free Cancellation (₹70)</span>
+                    {isFreeCancellationActive && (
+                      <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-sky-500/20 text-sky-300 border border-sky-500/30">Active</span>
+                    )}
+                  </div>
+                  <div className="text-base font-black text-emerald-400">100% Full Refund</div>
+                  <p className="text-[10px] text-zinc-400 mt-0.5">Cancel anytime before check-in. Protection fee (₹70) is non-refundable.</p>
                 </div>
-                <div className="text-base font-black text-emerald-400">100% Full Refund</div>
-                <p className="text-[10px] text-zinc-400 mt-0.5">Cancel anytime before check-in. Protection fee (₹70) is non-refundable.</p>
-              </div>
+              )}
 
-              <div className={`p-3 rounded-xl border ${!filters.hasFreeCancellation ? 'bg-zinc-800/40 border-zinc-700 ring-1 ring-zinc-700/30' : 'bg-zinc-900/60 border-zinc-800'}`}>
+              <div className={`p-3 rounded-xl border ${!isFreeCancellationActive ? 'bg-zinc-800/40 border-zinc-700 ring-1 ring-zinc-700/30' : 'bg-zinc-900/60 border-zinc-800'}`}>
                 <div className="flex items-center justify-between mb-1">
                   <span className="text-[10px] font-black uppercase tracking-wider text-zinc-400">
-                    {isTieredPolicy ? 'Tiered (Without ₹70)' : 'Standard (Without ₹70)'}
+                    {isTieredPolicy ? 'Tiered Cancellation Policy' : 'Standard (Without ₹70)'}
                   </span>
-                  {!filters.hasFreeCancellation && (
+                  {!isFreeCancellationActive && (
                     <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-zinc-700/50 text-zinc-300 border border-zinc-600">Active</span>
                   )}
                 </div>
@@ -643,7 +646,7 @@ const Step3_Payment = ({ bookingCart, filters, verificationData, onNext, onBack 
 
               <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-1 text-[10px] text-zinc-400 px-1 pt-1">
                 <span>• Zero guest commission on cancellations.</span>
-                {filters.hasFreeCancellation ? (
+                {isFreeCancellationActive ? (
                   <span className="text-sky-400 font-bold">• Free Cancellation (₹70) Active (100% refund before check-in)</span>
                 ) : (
                   <span className="text-zinc-400">• {isTieredPolicy ? 'Tiered schedule applies based on cancellation timing' : 'Standard policy applies (70% refund before check-in)'}</span>
@@ -805,7 +808,7 @@ const Step3_Payment = ({ bookingCart, filters, verificationData, onNext, onBack 
               <span className="text-sky-400">+₹{amenitiesTotal.toLocaleString('en-IN')}</span>
             </div>
           )}
-          {filters.hasFreeCancellation && (
+          {isFreeCancellationActive && (
             <div className="flex justify-between text-sm text-sky-400">
               <span className="flex items-center gap-1">
                 <Icon name="ShieldCheckIcon" size={14} />

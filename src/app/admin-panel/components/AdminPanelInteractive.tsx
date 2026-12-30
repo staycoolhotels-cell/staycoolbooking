@@ -66,6 +66,28 @@ ChartJS.register(
 
 import { User as AuthUser } from '@supabase/supabase-js';
 
+const buildAdminInboxThreads = (allMessages: any[] = [], adminId?: string) => {
+  const threadMap = new Map<string, any>();
+  allMessages.forEach((msg: any) => {
+    const isSenderAdmin = adminId ? msg.sender_id === adminId : msg.sender?.role === 'admin';
+    const otherUser = isSenderAdmin ? msg.receiver : msg.sender;
+
+    if (!otherUser || !otherUser.id) return;
+    if ((adminId && otherUser.id === adminId) || otherUser.role === 'admin') return;
+
+    const isHost = otherUser.role === 'host' || otherUser.role === 'approved_host';
+    if (!threadMap.has(otherUser.id)) {
+      threadMap.set(otherUser.id, {
+        user: otherUser,
+        isHost,
+        lastMessage: msg.content,
+        timestamp: msg.created_at,
+      });
+    }
+  });
+  return Array.from(threadMap.values());
+};
+
 const AdminPanelInteractive = ({ adminData }: { adminData: { profiles: User[], authUsers: AuthUser[], bookings: Booking[], properties: Property[], disputes: Dispute[], transactions: Transaction[], activities: RecentActivity[], supportThreads?: unknown[] } }) => {
   const [maintenanceAlerts, setMaintenanceAlerts] = useState<MaintenanceAlert[]>([]);
   const [analyticsData, setAnalyticsData] = useState({
@@ -207,6 +229,56 @@ const AdminPanelInteractive = ({ adminData }: { adminData: { profiles: User[], a
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [showNotifications, setShowNotifications] = useState(false);
+
+  const initialAdminUser = adminData.profiles?.find((p: any) => p.role === 'admin');
+  const [inboxAdmin, setInboxAdmin] = useState<{ id: string; name: string } | null>(
+    initialAdminUser ? { id: initialAdminUser.id, name: initialAdminUser.name || 'Admin' } : null
+  );
+  const [inboxThreads, setInboxThreads] = useState<any[]>(() =>
+    buildAdminInboxThreads((adminData.supportThreads as any[]) || [], initialAdminUser?.id)
+  );
+  const [selectedInboxThread, setSelectedInboxThread] = useState<any>(null);
+  const [inboxMobileView, setInboxMobileView] = useState<'list' | 'chat'>('list');
+
+  useEffect(() => {
+    let mounted = true;
+    let resolvedAdminId = initialAdminUser?.id;
+
+    const initInbox = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!mounted) return;
+      if (user) {
+        resolvedAdminId = user.id;
+        if (!inboxAdmin || inboxAdmin.id !== user.id) {
+          const matchedProfile = adminData.profiles?.find((p: any) => p.id === user.id);
+          setInboxAdmin({ id: user.id, name: matchedProfile?.name || 'Admin' });
+        }
+        setInboxThreads(buildAdminInboxThreads((adminData.supportThreads as any[]) || [], user.id));
+      }
+      if (!adminData.supportThreads || adminData.supportThreads.length === 0) {
+        const allMessages = await getAdminThreads();
+        if (mounted && allMessages) {
+          setInboxThreads(buildAdminInboxThreads(allMessages, resolvedAdminId));
+        }
+      }
+    };
+
+    initInbox();
+
+    const inboxChannel = supabase.channel('admin-inbox')
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, async () => {
+        const allMessages = await getAdminThreads();
+        if (mounted && allMessages) {
+          setInboxThreads(buildAdminInboxThreads(allMessages, resolvedAdminId));
+        }
+      })
+      .subscribe();
+
+    return () => {
+      mounted = false;
+      supabase.removeChannel(inboxChannel);
+    };
+  }, []);
 
   const fetchNotifications = async () => {
     const { data, error } = await supabase
@@ -1593,82 +1665,22 @@ const AdminPanelInteractive = ({ adminData }: { adminData: { profiles: User[], a
     </div>
   );
   function AdminInboxSection() {
-    const [threads, setThreads] = useState<any[]>([]);
-    const [selectedThread, setSelectedThread] = useState<any>(null);
-    const [loading, setLoading] = useState(true);
-    const [currentAdmin, setCurrentAdmin] = useState<{ id: string, name: string } | null>(null);
-    const [mobileView, setMobileView] = useState<'list' | 'chat'>('list');
-
-    useEffect(() => {
-      const fetchAdminAndThreads = async () => {
-        // Get current admin
-        const { data: { user } } = await supabase.auth.getUser();
-        const adminId = user?.id;
-        if (user) {
-          const { data: profile } = await supabase.from('users').select('id, name').eq('id', user.id).single();
-          setCurrentAdmin({ id: user.id, name: profile?.name || 'Admin' });
-        }
-
-        // Always use server action to fetch threads to bypass RLS issues with joins
-        const allMessages = await getAdminThreads();
-
-        if (allMessages && allMessages.length > 0) {
-          // Group by the "other" user (host/guest)
-          const threadMap = new Map();
-          allMessages.forEach((msg: any) => {
-            const otherUser = msg.sender_id === adminId ? msg.receiver : msg.sender;
-
-            if (!otherUser || !otherUser.id) return;
-            if (otherUser.id === adminId) return;
-
-            // Filter: Only show conversations with Hosts
-            if (otherUser.role !== 'host' && otherUser.role !== 'approved_host') return;
-
-            if (!threadMap.has(otherUser.id)) {
-              threadMap.set(otherUser.id, {
-                user: otherUser,
-                lastMessage: msg.content,
-                timestamp: msg.created_at,
-              });
-            }
-          });
-          setThreads(Array.from(threadMap.values()));
-        } else {
-          setThreads([]);
-        }
-        setLoading(false);
-      };
-
-      fetchAdminAndThreads();
-
-      // Real-time for new threads
-      const channel = supabase.channel('admin-inbox')
-        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, () => {
-          fetchAdminAndThreads();
-        })
-        .subscribe();
-
-      return () => {
-        supabase.removeChannel(channel);
-      };
-    }, []);
-
-    if (loading) return <div className="p-8 text-center text-zinc-500">Loading inbox...</div>;
+    const visibleThreads = inboxThreads.filter((t) => t.isHost);
 
     return (
       <div className="bg-[#0a0a0f] border border-white/10 rounded-xl overflow-hidden flex flex-col md:flex-row h-[600px] md:h-[700px]">
         <div className={`
-          ${mobileView === 'chat' ? 'hidden' : 'flex'} md:flex
+          ${inboxMobileView === 'chat' ? 'hidden' : 'flex'} md:flex
           flex-col w-full md:w-[260px] lg:w-[300px] flex-shrink-0
           border-b md:border-b-0 md:border-r border-white/10
           overflow-hidden
         `}>
           <div className="p-4 border-b border-white/10 bg-white/5 flex-shrink-0">
             <h3 className="font-heading font-bold text-white text-sm">Support Communications</h3>
-            <p className="text-[10px] text-zinc-500 mt-0.5">{threads.length} conversation{threads.length !== 1 ? 's' : ''}</p>
+            <p className="text-[10px] text-zinc-500 mt-0.5">{visibleThreads.length} conversation{visibleThreads.length !== 1 ? 's' : ''}</p>
           </div>
           <div className="flex-1 overflow-y-auto">
-            {threads.length === 0 ? (
+            {visibleThreads.length === 0 ? (
               <div className="flex flex-col items-center justify-center h-full gap-3 p-8">
                 <div className="w-12 h-12 rounded-2xl bg-white/[0.04] border border-white/10 flex items-center justify-center">
                   <Icon name="ChatBubbleLeftRightIcon" size={22} className="text-zinc-600" />
@@ -1676,11 +1688,11 @@ const AdminPanelInteractive = ({ adminData }: { adminData: { profiles: User[], a
                 <p className="text-sm text-zinc-600 italic text-center">No messages yet</p>
               </div>
             ) : (
-              threads.map((thread) => (
+              visibleThreads.map((thread) => (
                 <button
                   key={thread.user.id}
-                  onClick={() => { setSelectedThread(thread); setMobileView('chat'); }}
-                  className={`w-full p-3 text-left border-b border-white/5 hover:bg-white/5 transition-colors ${selectedThread?.user.id === thread.user.id ? 'bg-white/10 border-l-2 border-l-primary' : ''
+                  onClick={() => { setSelectedInboxThread(thread); setInboxMobileView('chat'); }}
+                  className={`w-full p-3 text-left border-b border-white/5 hover:bg-white/5 transition-colors ${selectedInboxThread?.user.id === thread.user.id ? 'bg-white/10 border-l-2 border-l-primary' : ''
                     }`}
                 >
                   <div className="flex items-center gap-3 min-w-0">
@@ -1702,14 +1714,14 @@ const AdminPanelInteractive = ({ adminData }: { adminData: { profiles: User[], a
           </div>
         </div>
         <div className={`
-          ${mobileView === 'list' ? 'hidden' : 'flex'} md:flex
+          ${inboxMobileView === 'list' ? 'hidden' : 'flex'} md:flex
           flex-col flex-1 min-w-0
         `}>
-          {selectedThread && currentAdmin ? (
+          {selectedInboxThread && inboxAdmin ? (
             <div className="flex flex-col h-full min-h-0">
               <div className="p-3 md:p-4 border-b border-white/10 bg-white/5 flex items-center gap-3 flex-shrink-0">
                 <button
-                  onClick={() => setMobileView('list')}
+                  onClick={() => setInboxMobileView('list')}
                   className="md:hidden p-1.5 rounded-lg hover:bg-white/10 text-zinc-400 hover:text-white transition-colors flex-shrink-0"
                 >
                   <Icon name="ChevronLeftIcon" size={20} />
@@ -1718,14 +1730,14 @@ const AdminPanelInteractive = ({ adminData }: { adminData: { profiles: User[], a
                   <Icon name="UserIcon" size={14} className="text-zinc-400" />
                 </div>
                 <div className="min-w-0">
-                  <h3 className="font-bold text-white text-sm truncate">{selectedThread.user.name}</h3>
+                  <h3 className="font-bold text-white text-sm truncate">{selectedInboxThread.user.name}</h3>
                   <p className="text-[10px] text-zinc-500">Platform Support</p>
                 </div>
               </div>
               <div className="flex-1 min-h-0 relative">
                 <RealTimeChat
-                  currentUser={currentAdmin}
-                  otherUser={selectedThread.user}
+                  currentUser={inboxAdmin}
+                  otherUser={selectedInboxThread.user}
                   contextTitle="Platform Support"
                 />
               </div>

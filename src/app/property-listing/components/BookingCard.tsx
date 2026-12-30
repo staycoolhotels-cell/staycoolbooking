@@ -1002,7 +1002,8 @@ const BookingCard = ({
   }, 0);
 
   const baseBookingAmount = discountedTotal + upgradesTotal;
-  const freeCancellationFee = hasFreeCancellation ? 70 : 0;
+  const effectiveHasFreeCancellation = !isTieredPolicy && hasFreeCancellation;
+  const freeCancellationFee = effectiveHasFreeCancellation ? 70 : 0;
   const total = baseBookingAmount + freeCancellationFee;
 
 
@@ -1054,7 +1055,7 @@ const BookingCard = ({
       roomCount: roomsToBook.toString(),
       selectedRoomIds: JSON.stringify(selectedRoomIds),
       selectedRoomType: isHotelOrResort ? selectedHotelRoomType : '',
-      hasFreeCancellation: hasFreeCancellation.toString(),
+      hasFreeCancellation: effectiveHasFreeCancellation.toString(),
       freeCancellationFee: freeCancellationFee.toString(),
     });
 
@@ -1071,8 +1072,8 @@ const BookingCard = ({
 
   const isDateSelected = !!checkIn && !!checkOut && nights > 0;
 
-  // Free Cancellation: show for all valid bookings when dates are selected
-  const isFreeCancellationVisible = isDateSelected;
+  // Free Cancellation (₹70) applies only to Standard Policy properties, never Tiered Policy
+  const isFreeCancellationVisible = isDateSelected && !isTieredPolicy;
   // Determine if bookable
   // For single: need at least 1 room available.
   // For bulk: need selectedRooms <= availableRooms.

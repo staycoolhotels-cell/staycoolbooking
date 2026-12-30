@@ -1141,7 +1141,7 @@ export const generateInvoicePDF = async (t: Transaction) => {
   const defaultTerms = [
     "1. The guest is responsible for maintaining property conditions throughout the stay duration.",
     isTieredPolicy
-      ? "2. Cancellation Policy (Tiered): >=10 days: 100% refund, 5-9 days: 70%, 2-4 days: 50%, <2 days: 30% refund. 100% refund with Free Cancellation (Rs.70)."
+      ? "2. Cancellation Policy (Tiered): >=10 days: 100% refund, 5-9 days: 70%, 2-4 days: 50%, <2 days: 30% refund."
       : "2. Cancellation Policy (Standard): 70% refund before check-in. 100% full refund with Free Cancellation (Rs.70).",
     "3. StayCool platform service fees are 100% retained by Admin and non-refundable upon cancellation.",
     "4. StayCool No-Show Rule: If guest fails to arrive on scheduled check-in date & time, it is treated as a No-Show with no refund, unless applicable policy applies.",

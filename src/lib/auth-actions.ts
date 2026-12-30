@@ -196,17 +196,22 @@ export async function signUpUser(_prevState: string | undefined, formData: FormD
   const confirmPassword = formData.get('confirmPassword') as string;
 
   const name = formData.get('fullName') as string;
-
+  const rawPhone = (formData.get('phone') as string) || '';
   const rawRole = formData.get('role') as string;
 
-
-
   // 1. Basic Validation
-
   if (!email || !password || !confirmPassword || !name) {
-
     return 'All fields are required.';
+  }
 
+  const phoneDigits = rawPhone.replace(/\D/g, '');
+  const normalizedPhone =
+    phoneDigits.length === 12 && phoneDigits.startsWith('91')
+      ? phoneDigits.slice(2)
+      : phoneDigits;
+
+  if (rawRole?.toLowerCase() === 'host' && normalizedPhone.length < 10) {
+    return 'Please enter a valid 10-digit mobile number.';
   }
 
   if (isDisposableEmail(email)) {
@@ -277,6 +282,8 @@ export async function signUpUser(_prevState: string | undefined, formData: FormD
         role,
 
         status: 'active',
+
+        ...(normalizedPhone ? { phone: normalizedPhone } : {}),
 
       },
 
@@ -383,6 +390,7 @@ export async function signUpUser(_prevState: string | undefined, formData: FormD
       id: userId,
       email: email,
       name: userName,
+      phone: normalizedPhone || null,
       role: userRole,
       status: userStatus,
       avatar_url: null,
@@ -398,14 +406,25 @@ export async function signUpUser(_prevState: string | undefined, formData: FormD
       .from('users')
       .upsert(profilePayload, { onConflict: 'id' });
 
-    if (profileError && (profileError.code === 'PGRST204' || profileError.message?.includes('subscription_expiry') || profileError.message?.includes('subscription_status'))) {
-      console.warn('⚠️ subscription_expiry or subscription_status column does not exist in schema. Retrying profile creation without subscription columns...');
-      delete profilePayload.subscription_status;
-      delete profilePayload.subscription_expiry;
+    if (profileError && (profileError.code === 'PGRST204' || profileError.message?.includes('subscription_expiry') || profileError.message?.includes('subscription_status') || profileError.message?.includes('phone'))) {
+      console.warn('⚠️ Optional profile column missing in schema. Retrying profile creation...');
+      if (profileError.message?.includes('subscription_status')) delete profilePayload.subscription_status;
+      if (profileError.message?.includes('subscription_expiry')) delete profilePayload.subscription_expiry;
+      if (profileError.message?.includes('phone')) delete profilePayload.phone;
       const retryRes = await supabaseAdmin
         .from('users')
         .upsert(profilePayload, { onConflict: 'id' });
       profileError = retryRes.error;
+    }
+
+    if (normalizedPhone) {
+      try {
+        await supabaseAdmin
+          .from('user_personal_info')
+          .upsert({ user_id: userId, phone: normalizedPhone }, { onConflict: 'user_id' });
+      } catch {
+        // Non-fatal if user_personal_info upsert fails
+      }
     }
 
     if (profileError) {

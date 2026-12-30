@@ -22,6 +22,7 @@ const UserDetailsModal = ({
   const [isEditing, setIsEditing] = useState(false);
   const [editedName, setEditedName] = useState(user?.name || '');
   const [editedEmail, setEditedEmail] = useState(user?.email || '');
+  const [editedPhone, setEditedPhone] = useState(user?.phone || '');
   const [editedRole, setEditedRole] = useState<'guest' | 'host'>(user?.role === 'admin' ? 'guest' : (user?.role as 'guest' | 'host'));
   const [editedStatus, setEditedStatus] = useState(user?.status);
 
@@ -29,6 +30,7 @@ const UserDetailsModal = ({
     if (user) {
       setEditedName(user.name || '');
       setEditedEmail(user.email || '');
+      setEditedPhone(user.phone || '');
       setEditedRole(user.role === 'admin' ? 'guest' : (user.role as 'guest' | 'host'));
       setEditedStatus(user.status);
       setIsEditing(false); // Reset editing mode when user changes
@@ -41,6 +43,7 @@ const UserDetailsModal = ({
     onUpdateUser(user.id, {
       name: editedName,
       email: editedEmail,
+      phone: editedPhone,
       role: editedRole,
       status: editedStatus,
     });
@@ -77,6 +80,15 @@ const UserDetailsModal = ({
                   type="email"
                   value={editedEmail}
                   onChange={(e) => setEditedEmail(e.target.value)}
+                  className="w-full p-2 rounded-md bg-muted border border-border"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-text-secondary">Mobile:</label>
+                <input
+                  type="tel"
+                  value={editedPhone}
+                  onChange={(e) => setEditedPhone(e.target.value)}
                   className="w-full p-2 rounded-md bg-muted border border-border"
                 />
               </div>
@@ -130,6 +142,9 @@ const UserDetailsModal = ({
               </p>
               <p>
                 <strong>Email:</strong> {user.email}
+              </p>
+              <p>
+                <strong>Mobile:</strong> {user.phone || 'Not provided'}
               </p>
               <p>
                 <strong>Role:</strong> {user.role}

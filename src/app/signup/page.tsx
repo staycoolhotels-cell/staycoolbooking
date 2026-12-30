@@ -51,6 +51,7 @@ function SignupContent() {
         {method === 'email' ? <form action={emailAction} className="space-y-5">
           <Field label="Full name" icon={<UserRound size={22} />}><input name="fullName" type="text" placeholder="Your full name" required className="auth-input" /></Field>
           <Field label="Email address" icon={<Mail size={22} />}><input name="email" type="email" placeholder="name@example.com" required className="auth-input" /></Field>
+          {role === 'Host' && <Field label="Mobile number" icon={<Phone size={22} />}><input name="phone" type="tel" inputMode="numeric" placeholder="Enter 10-digit mobile number" required className="auth-input" /></Field>}
           <PasswordField label="Password" show={showPassword} setShow={setShowPassword} name="password" />
           <PasswordField label="Confirm password" show={showConfirm} setShow={setShowConfirm} name="confirmPassword" />
           {role === 'Host' && <Field label="Referral code (optional)" icon={<Ticket size={22} />}><input name="referralCode" type="text" placeholder="Enter referral code" className="auth-input uppercase" /></Field>}

@@ -462,7 +462,7 @@ const RealTimeInvoice = ({ transaction, onClose }: RealTimeInvoiceProps) => {
             <div className="space-y-1.5 text-[9px] leading-relaxed text-zinc-500">
               <p>• The guest is fully responsible for maintaining the property in good condition throughout the duration of their stay.</p>
               {isTieredPolicy ? (
-                <p>• <strong>Tiered Cancellation Policy:</strong> Cancel 10+ days before check-in for 100% refund, 5-9 days for 70% refund, 2-4 days for 50% refund, and less than 2 days for 30% refund. 100% full refund with Free Cancellation (₹70).</p>
+                <p>• <strong>Tiered Cancellation Policy:</strong> Cancel 10+ days before check-in for 100% refund, 5-9 days for 70% refund, 2-4 days for 50% refund, and less than 2 days for 30% refund.</p>
               ) : (
                 <p>• <strong>Standard Cancellation Policy:</strong> 70% refund of booking price if cancelled before check-in. 100% full refund with Free Cancellation (₹70).</p>
               )}

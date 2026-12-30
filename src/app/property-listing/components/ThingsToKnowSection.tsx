@@ -90,10 +90,6 @@ const ThingsToKnowSection = ({ cancellationPolicy, houseRules, safetyProperty, c
                                         </div>
                                         <ul className="space-y-3 text-[12px] text-zinc-400">
                                             <li className="flex items-start gap-2.5">
-                                                <div className="w-1.5 h-1.5 rounded-full bg-emerald-400 mt-1.5 flex-shrink-0" />
-                                                <p><strong className="text-white">With Free Cancellation Protection (₹70):</strong> Get 100% full refund anytime before check-in, bypassing tiered deductions.</p>
-                                            </li>
-                                            <li className="flex items-start gap-2.5">
                                                 <div className="w-1.5 h-1.5 rounded-full bg-rose-400 mt-1.5 flex-shrink-0" />
                                                 <p><strong className="text-white">StayCool No-Show Rule:</strong> If the guest fails to arrive at the property on the scheduled check-in date and check-in time, it will be considered a No-Show (0% refund).</p>
                                             </li>
@@ -215,7 +211,7 @@ const ThingsToKnowSection = ({ cancellationPolicy, houseRules, safetyProperty, c
                             <Icon name="ChevronRightIcon" size={16} className="text-white/30 group-hover:text-white/60 group-hover:translate-x-0.5 transition-all flex-shrink-0" />
                         </div>
                         <p className="text-xs md:text-sm text-zinc-400 leading-relaxed mb-3">
-                            {isTiered ? 'Tiered Policy: 100% (10+ d), 70% (5-9 d), 50% (2-4 d), 30% (<2 d). Free cancellation available.' : 'Standard Policy: 70% refund before check-in. 100% with Free Cancellation.'}
+                            {isTiered ? 'Tiered Policy: 100% (10+ d), 70% (5-9 d), 50% (2-4 d), 30% (<2 d) before check-in.' : 'Standard Policy: 70% refund before check-in. 100% with Free Cancellation.'}
                         </p>
                         <span className="text-xs font-semibold text-blue-400 inline-block group-hover:underline mt-auto">
                             {cancellationPolicy.linkText}
