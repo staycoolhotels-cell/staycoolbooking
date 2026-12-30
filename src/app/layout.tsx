@@ -26,7 +26,7 @@ const montserrat = Montserrat({
 export const viewport = {
   width: 'device-width',
   initialScale: 1,
-  themeColor: '#0ea5e9',
+  themeColor: '#080808',
 };
 
 import type { Metadata } from 'next';

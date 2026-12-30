@@ -348,14 +348,6 @@ const Header = () => {
                       >
                         Guest Signup / Login
                       </Link>
-
-                      <Link
-                        href="/auth?role=admin"
-                        onClick={() => setIsDropdownOpen(false)}
-                        className="block px-5 py-2.5 text-sm text-zinc-300 hover:text-white hover:bg-white/5 transition-all text-left"
-                      >
-                        Admin Login
-                      </Link>
                       
                       <div className="h-[1px] bg-white/10 my-2" />
 
@@ -614,14 +606,6 @@ const Header = () => {
                     >
                       <Icon name="HomeModernIcon" size={18} />
                       <span>Host Login</span>
-                    </Link>
-                    <Link 
-                      href="/auth?role=admin" 
-                      onClick={() => setIsMobileMenuOpen(false)}
-                      className="flex items-center justify-center gap-2.5 w-full rounded-xl border border-sky-500/30 bg-sky-500/10 px-6 py-3.5 text-center text-sm font-black uppercase tracking-[0.15em] text-sky-400 transition-all hover:bg-sky-500 hover:text-white"
-                    >
-                      <Icon name="ShieldCheckIcon" size={18} />
-                      <span>Admin Login</span>
                     </Link>
                   </div>
                 ) : (
