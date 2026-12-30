@@ -100,24 +100,14 @@ const PropertyHeader = ({
       </div>
 
       {/* Stats Bar */}
-      <div className="flex flex-wrap items-center gap-3 p-1.5 bg-white/[0.02] border border-white/5 rounded-[2rem] w-fit">
-        <div className="flex items-center gap-2 px-4 py-2 bg-white/[0.03] border border-white/5 rounded-full">
-          <Icon name="CalendarDaysIcon" size={16} className="text-sky-400" />
-          <span className="text-xs font-bold text-zinc-300">
-            {totalBookings === 1 ? '1 Booking' : `${totalBookings.toLocaleString('en-IN')} Bookings`}
-          </span>
-        </div>
-        {numBeds !== undefined && (
+      {numBeds !== undefined && (
+        <div className="flex flex-wrap items-center gap-3 p-1.5 bg-white/[0.02] border border-white/5 rounded-[2rem] w-fit">
           <div className="flex items-center gap-2 px-4 py-2 bg-white/[0.03] border border-white/5 rounded-full">
             <Icon name="QueueListIcon" size={16} className="text-zinc-400" />
             <span className="text-xs font-bold text-zinc-300">{numBeds} Beds Available</span>
           </div>
-        )}
-        <div className="flex items-center gap-2 px-4 py-2 bg-white/[0.03] border border-white/5 rounded-full">
-          <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-          <span className="text-xs font-bold text-zinc-300 tracking-tight">Available Now</span>
         </div>
-      </div>
+      )}
     </motion.div>
   );
 };
