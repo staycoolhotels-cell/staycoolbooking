@@ -70,6 +70,9 @@ const buildAdminInboxThreads = (allMessages: any[] = [], adminId?: string) => {
   const threadMap = new Map<string, any>();
   allMessages.forEach((msg: any) => {
     const isSenderAdmin = adminId ? msg.sender_id === adminId : msg.sender?.role === 'admin';
+    const isReceiverAdmin = adminId ? msg.receiver_id === adminId : msg.receiver?.role === 'admin';
+    if (!isSenderAdmin && !isReceiverAdmin) return;
+
     const otherUser = isSenderAdmin ? msg.receiver : msg.sender;
 
     if (!otherUser || !otherUser.id) return;
@@ -86,6 +89,40 @@ const buildAdminInboxThreads = (allMessages: any[] = [], adminId?: string) => {
     }
   });
   return Array.from(threadMap.values());
+};
+
+const buildHostGuestMonitorThreads = (allMessages: any[] = []) => {
+  const pairMap = new Map<string, any>();
+  allMessages.forEach((msg: any) => {
+    const s = msg.sender;
+    const r = msg.receiver;
+    if (!s?.id || !r?.id) return;
+    if (s.role === 'admin' || r.role === 'admin') return;
+
+    const pairKey = [s.id, r.id].sort().join(':');
+    const isSenderHost = s.role === 'host' || s.role === 'approved_host';
+    const hostUser = isSenderHost ? s : r;
+    const guestUser = isSenderHost ? r : s;
+
+    if (!pairMap.has(pairKey)) {
+      pairMap.set(pairKey, {
+        pairKey,
+        hostUser,
+        guestUser,
+        lastMessage: msg.content,
+        timestamp: msg.created_at,
+        messages: [],
+      });
+    }
+    pairMap.get(pairKey).messages.push(msg);
+  });
+
+  // Sort messages chronologically (oldest -> newest) inside each thread
+  const result = Array.from(pairMap.values());
+  result.forEach((t) => {
+    t.messages.sort((a: any, b: any) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
+  });
+  return result;
 };
 
 const AdminPanelInteractive = ({ adminData }: { adminData: { profiles: User[], authUsers: AuthUser[], bookings: Booking[], properties: Property[], disputes: Dispute[], transactions: Transaction[], activities: RecentActivity[], supportThreads?: unknown[] } }) => {
@@ -237,7 +274,12 @@ const AdminPanelInteractive = ({ adminData }: { adminData: { profiles: User[], a
   const [inboxThreads, setInboxThreads] = useState<any[]>(() =>
     buildAdminInboxThreads((adminData.supportThreads as any[]) || [], initialAdminUser?.id)
   );
+  const [monitorThreads, setMonitorThreads] = useState<any[]>(() =>
+    buildHostGuestMonitorThreads((adminData.supportThreads as any[]) || [])
+  );
   const [selectedInboxThread, setSelectedInboxThread] = useState<any>(null);
+  const [selectedMonitorThread, setSelectedMonitorThread] = useState<any>(null);
+  const [inboxMode, setInboxMode] = useState<'support' | 'monitor'>('support');
   const [inboxMobileView, setInboxMobileView] = useState<'list' | 'chat'>('list');
 
   useEffect(() => {
@@ -259,6 +301,7 @@ const AdminPanelInteractive = ({ adminData }: { adminData: { profiles: User[], a
         const allMessages = await getAdminThreads();
         if (mounted && allMessages) {
           setInboxThreads(buildAdminInboxThreads(allMessages, resolvedAdminId));
+          setMonitorThreads(buildHostGuestMonitorThreads(allMessages));
         }
       }
     };
@@ -270,6 +313,11 @@ const AdminPanelInteractive = ({ adminData }: { adminData: { profiles: User[], a
         const allMessages = await getAdminThreads();
         if (mounted && allMessages) {
           setInboxThreads(buildAdminInboxThreads(allMessages, resolvedAdminId));
+          const updatedMonitor = buildHostGuestMonitorThreads(allMessages);
+          setMonitorThreads(updatedMonitor);
+          setSelectedMonitorThread((prev: any) =>
+            prev ? updatedMonitor.find((t) => t.pairKey === prev.pairKey) || prev : null
+          );
         }
       })
       .subscribe();
@@ -1665,42 +1713,105 @@ const AdminPanelInteractive = ({ adminData }: { adminData: { profiles: User[], a
     </div>
   );
   function AdminInboxSection() {
-    const visibleThreads = inboxThreads.filter((t) => t.isHost);
+    const visibleSupportThreads = inboxThreads.filter((t) => t.isHost);
+    const activeCount = inboxMode === 'support' ? visibleSupportThreads.length : monitorThreads.length;
 
     return (
       <div className="bg-[#0a0a0f] border border-white/10 rounded-xl overflow-hidden flex flex-col md:flex-row h-[600px] md:h-[700px]">
         <div className={`
           ${inboxMobileView === 'chat' ? 'hidden' : 'flex'} md:flex
-          flex-col w-full md:w-[260px] lg:w-[300px] flex-shrink-0
+          flex-col w-full md:w-[270px] lg:w-[310px] flex-shrink-0
           border-b md:border-b-0 md:border-r border-white/10
           overflow-hidden
         `}>
-          <div className="p-4 border-b border-white/10 bg-white/5 flex-shrink-0">
-            <h3 className="font-heading font-bold text-white text-sm">Support Communications</h3>
-            <p className="text-[10px] text-zinc-500 mt-0.5">{visibleThreads.length} conversation{visibleThreads.length !== 1 ? 's' : ''}</p>
+          <div className="p-4 border-b border-white/10 bg-white/5 flex-shrink-0 space-y-3">
+            <div>
+              <h3 className="font-heading font-bold text-white text-sm">Support Communications</h3>
+              <p className="text-[10px] text-zinc-500 mt-0.5">{activeCount} conversation{activeCount !== 1 ? 's' : ''}</p>
+            </div>
+            <div className="grid grid-cols-2 gap-1.5 p-1 rounded-lg bg-black/40 border border-white/10">
+              <button
+                type="button"
+                onClick={() => { setInboxMode('support'); setInboxMobileView('list'); }}
+                className={`px-2 py-1.5 rounded-md text-[11px] font-bold transition-colors flex items-center justify-center gap-1.5 ${
+                  inboxMode === 'support'
+                    ? 'bg-sky-500/20 text-sky-300 border border-sky-500/30'
+                    : 'text-zinc-400 hover:text-white'
+                }`}
+              >
+                <span>Support</span>
+                <span className="text-[10px] px-1.5 rounded-full bg-white/10">{visibleSupportThreads.length}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => { setInboxMode('monitor'); setInboxMobileView('list'); }}
+                className={`px-2 py-1.5 rounded-md text-[11px] font-bold transition-colors flex items-center justify-center gap-1.5 ${
+                  inboxMode === 'monitor'
+                    ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                    : 'text-zinc-400 hover:text-white'
+                }`}
+              >
+                <span>Host–Guest</span>
+                <span className="text-[10px] px-1.5 rounded-full bg-white/10">{monitorThreads.length}</span>
+              </button>
+            </div>
           </div>
           <div className="flex-1 overflow-y-auto">
-            {visibleThreads.length === 0 ? (
+            {inboxMode === 'support' ? (
+              visibleSupportThreads.length === 0 ? (
+                <div className="flex flex-col items-center justify-center h-full gap-3 p-8">
+                  <div className="w-12 h-12 rounded-2xl bg-white/[0.04] border border-white/10 flex items-center justify-center">
+                    <Icon name="ChatBubbleLeftRightIcon" size={22} className="text-zinc-600" />
+                  </div>
+                  <p className="text-sm text-zinc-600 italic text-center">No support messages yet</p>
+                </div>
+              ) : (
+                visibleSupportThreads.map((thread) => (
+                  <button
+                    key={thread.user.id}
+                    onClick={() => { setSelectedInboxThread(thread); setInboxMobileView('chat'); }}
+                    className={`w-full p-3 text-left border-b border-white/5 hover:bg-white/5 transition-colors ${selectedInboxThread?.user.id === thread.user.id ? 'bg-white/10 border-l-2 border-l-primary' : ''
+                      }`}
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-9 h-9 flex-shrink-0 rounded-full bg-white/10 border border-white/10 flex items-center justify-center">
+                        <Icon name="UserIcon" size={14} className="text-zinc-400" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="font-bold text-zinc-100 text-sm truncate">{thread.user.name}</div>
+                        <div className="text-xs text-zinc-500 truncate mt-0.5">{thread.lastMessage}</div>
+                        <div className="text-[10px] text-zinc-600 mt-0.5">
+                          {new Date(thread.timestamp).toLocaleString()}
+                        </div>
+                      </div>
+                      <Icon name="ChevronRightIcon" size={14} className="text-zinc-600 flex-shrink-0 md:hidden" />
+                    </div>
+                  </button>
+                ))
+              )
+            ) : monitorThreads.length === 0 ? (
               <div className="flex flex-col items-center justify-center h-full gap-3 p-8">
                 <div className="w-12 h-12 rounded-2xl bg-white/[0.04] border border-white/10 flex items-center justify-center">
                   <Icon name="ChatBubbleLeftRightIcon" size={22} className="text-zinc-600" />
                 </div>
-                <p className="text-sm text-zinc-600 italic text-center">No messages yet</p>
+                <p className="text-sm text-zinc-600 italic text-center">No host–guest chats yet</p>
               </div>
             ) : (
-              visibleThreads.map((thread) => (
+              monitorThreads.map((thread) => (
                 <button
-                  key={thread.user.id}
-                  onClick={() => { setSelectedInboxThread(thread); setInboxMobileView('chat'); }}
-                  className={`w-full p-3 text-left border-b border-white/5 hover:bg-white/5 transition-colors ${selectedInboxThread?.user.id === thread.user.id ? 'bg-white/10 border-l-2 border-l-primary' : ''
+                  key={thread.pairKey}
+                  onClick={() => { setSelectedMonitorThread(thread); setInboxMobileView('chat'); }}
+                  className={`w-full p-3 text-left border-b border-white/5 hover:bg-white/5 transition-colors ${selectedMonitorThread?.pairKey === thread.pairKey ? 'bg-white/10 border-l-2 border-l-amber-400' : ''
                     }`}
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-9 h-9 flex-shrink-0 rounded-full bg-white/10 border border-white/10 flex items-center justify-center">
-                      <Icon name="UserIcon" size={14} className="text-zinc-400" />
+                    <div className="w-9 h-9 flex-shrink-0 rounded-full bg-amber-500/10 border border-amber-500/20 flex items-center justify-center">
+                      <Icon name="ChatBubbleLeftRightIcon" size={14} className="text-amber-300" />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <div className="font-bold text-zinc-100 text-sm truncate">{thread.user.name}</div>
+                      <div className="font-bold text-zinc-100 text-xs truncate">
+                        {thread.hostUser?.name || 'Host'} ↔ {thread.guestUser?.name || 'Guest'}
+                      </div>
                       <div className="text-xs text-zinc-500 truncate mt-0.5">{thread.lastMessage}</div>
                       <div className="text-[10px] text-zinc-600 mt-0.5">
                         {new Date(thread.timestamp).toLocaleString()}
@@ -1717,39 +1828,103 @@ const AdminPanelInteractive = ({ adminData }: { adminData: { profiles: User[], a
           ${inboxMobileView === 'list' ? 'hidden' : 'flex'} md:flex
           flex-col flex-1 min-w-0
         `}>
-          {selectedInboxThread && inboxAdmin ? (
-            <div className="flex flex-col h-full min-h-0">
-              <div className="p-3 md:p-4 border-b border-white/10 bg-white/5 flex items-center gap-3 flex-shrink-0">
-                <button
-                  onClick={() => setInboxMobileView('list')}
-                  className="md:hidden p-1.5 rounded-lg hover:bg-white/10 text-zinc-400 hover:text-white transition-colors flex-shrink-0"
-                >
-                  <Icon name="ChevronLeftIcon" size={20} />
-                </button>
-                <div className="w-8 h-8 rounded-full bg-white/10 border border-white/10 flex items-center justify-center flex-shrink-0">
-                  <Icon name="UserIcon" size={14} className="text-zinc-400" />
+          {inboxMode === 'support' ? (
+            selectedInboxThread && inboxAdmin ? (
+              <div className="flex flex-col h-full min-h-0">
+                <div className="p-3 md:p-4 border-b border-white/10 bg-white/5 flex items-center gap-3 flex-shrink-0">
+                  <button
+                    onClick={() => setInboxMobileView('list')}
+                    className="md:hidden p-1.5 rounded-lg hover:bg-white/10 text-zinc-400 hover:text-white transition-colors flex-shrink-0"
+                  >
+                    <Icon name="ChevronLeftIcon" size={20} />
+                  </button>
+                  <div className="w-8 h-8 rounded-full bg-white/10 border border-white/10 flex items-center justify-center flex-shrink-0">
+                    <Icon name="UserIcon" size={14} className="text-zinc-400" />
+                  </div>
+                  <div className="min-w-0">
+                    <h3 className="font-bold text-white text-sm truncate">{selectedInboxThread.user.name}</h3>
+                    <p className="text-[10px] text-zinc-500">Platform Support</p>
+                  </div>
                 </div>
-                <div className="min-w-0">
-                  <h3 className="font-bold text-white text-sm truncate">{selectedInboxThread.user.name}</h3>
-                  <p className="text-[10px] text-zinc-500">Platform Support</p>
+                <div className="flex-1 min-h-0 relative">
+                  <RealTimeChat
+                    currentUser={inboxAdmin}
+                    otherUser={selectedInboxThread.user}
+                    contextTitle="Platform Support"
+                  />
                 </div>
               </div>
-              <div className="flex-1 min-h-0 relative">
-                <RealTimeChat
-                  currentUser={inboxAdmin}
-                  otherUser={selectedInboxThread.user}
-                  contextTitle="Platform Support"
-                />
+            ) : (
+              <div className="flex-1 flex flex-col items-center justify-center gap-4 text-center px-4">
+                <div className="w-16 h-16 rounded-2xl bg-white/[0.04] border border-white/10 flex items-center justify-center">
+                  <Icon name="ChatBubbleLeftRightIcon" size={28} className="text-zinc-700" />
+                </div>
+                <div>
+                  <p className="text-zinc-500 font-medium text-sm">No conversation selected</p>
+                  <p className="text-zinc-700 text-xs mt-1">Choose a support thread from the list to begin</p>
+                </div>
+              </div>
+            )
+          ) : selectedMonitorThread ? (
+            <div className="flex flex-col h-full min-h-0">
+              <div className="p-3 md:p-4 border-b border-white/10 bg-white/5 flex items-center justify-between gap-3 flex-shrink-0">
+                <div className="flex items-center gap-3 min-w-0">
+                  <button
+                    onClick={() => setInboxMobileView('list')}
+                    className="md:hidden p-1.5 rounded-lg hover:bg-white/10 text-zinc-400 hover:text-white transition-colors flex-shrink-0"
+                  >
+                    <Icon name="ChevronLeftIcon" size={20} />
+                  </button>
+                  <div className="w-8 h-8 rounded-full bg-amber-500/15 border border-amber-500/25 flex items-center justify-center flex-shrink-0">
+                    <Icon name="EyeIcon" size={14} className="text-amber-300" />
+                  </div>
+                  <div className="min-w-0">
+                    <h3 className="font-bold text-white text-sm truncate">
+                      {selectedMonitorThread.hostUser?.name || 'Host'} ↔ {selectedMonitorThread.guestUser?.name || 'Guest'}
+                    </h3>
+                    <p className="text-[10px] text-amber-400/90">Read-Only Chat Monitor</p>
+                  </div>
+                </div>
+                <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/25 shrink-0">
+                  Read Only
+                </span>
+              </div>
+              <div className="flex-1 overflow-y-auto p-4 space-y-3">
+                {selectedMonitorThread.messages.map((m: any) => {
+                  const isHostMsg = m.sender?.id === selectedMonitorThread.hostUser?.id;
+                  return (
+                    <div key={m.id} className={`flex flex-col ${isHostMsg ? 'items-end' : 'items-start'}`}>
+                      <div className="flex items-center gap-1.5 mb-1 px-1">
+                        <span className={`text-[10px] font-bold ${isHostMsg ? 'text-sky-300' : 'text-emerald-300'}`}>
+                          {m.sender?.name || (isHostMsg ? 'Host' : 'Guest')}
+                        </span>
+                        <span className="text-[9px] uppercase px-1.5 py-0.2 rounded bg-white/5 text-zinc-400">
+                          {isHostMsg ? 'Host' : 'Guest'}
+                        </span>
+                      </div>
+                      <div className={`max-w-[80%] rounded-2xl px-3.5 py-2 text-sm border ${
+                        isHostMsg
+                          ? 'bg-sky-500/15 border-sky-500/30 text-zinc-100'
+                          : 'bg-white/5 border-white/10 text-zinc-200'
+                      }`}>
+                        {m.content}
+                      </div>
+                      <span className="text-[10px] text-zinc-600 mt-1 px-1">
+                        {new Date(m.created_at).toLocaleString()}
+                      </span>
+                    </div>
+                  );
+                })}
               </div>
             </div>
           ) : (
             <div className="flex-1 flex flex-col items-center justify-center gap-4 text-center px-4">
               <div className="w-16 h-16 rounded-2xl bg-white/[0.04] border border-white/10 flex items-center justify-center">
-                <Icon name="ChatBubbleLeftRightIcon" size={28} className="text-zinc-700" />
+                <Icon name="EyeIcon" size={28} className="text-zinc-700" />
               </div>
               <div>
-                <p className="text-zinc-500 font-medium text-sm">No conversation selected</p>
-                <p className="text-zinc-700 text-xs mt-1">Choose a thread from the list to begin</p>
+                <p className="text-zinc-500 font-medium text-sm">No chat selected</p>
+                <p className="text-zinc-700 text-xs mt-1">Select a Host ↔ Guest conversation to inspect</p>
               </div>
             </div>
           )}
