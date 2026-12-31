@@ -133,23 +133,32 @@ export async function POST(req: Request) {
 
                 // If transfer was not present, insert it now with actual paid amount & host/platform breakdown
                 if (!existingTransfer && hostId) {
-                    const { error: insertTransferError } = await supabase
+                    const insertPayload: any = {
+                        booking_id: bookingId,
+                        host_id: hostId,
+                        razorpay_order_id: razorpayOrderId,
+                        razorpay_payment_id: razorpayPaymentId,
+                        razorpay_transfer_id: razorpayTransferId,
+                        total_amount: amount,
+                        platform_commission: platformFee,
+                        host_amount: hostPayout,
+                        commission_type: 'percentage',
+                        commission_value: commissionRate,
+                        transfer_status: 'pending',
+                        referrer_id: hostProfile?.referred_by || null,
+                        referrer_amount: 0,
+                    };
+                    let { error: insertTransferError } = await supabase
                         .from('payment_transfers')
-                        .insert({
-                            booking_id: bookingId,
-                            host_id: hostId,
-                            razorpay_order_id: razorpayOrderId,
-                            razorpay_payment_id: razorpayPaymentId,
-                            razorpay_transfer_id: razorpayTransferId,
-                            total_amount: amount,
-                            platform_commission: platformFee,
-                            host_amount: hostPayout,
-                            commission_type: 'percentage',
-                            commission_value: commissionRate,
-                            transfer_status: 'pending',
-                            referrer_id: hostProfile?.referred_by || null,
-                            referrer_amount: 0,
-                        });
+                        .insert(insertPayload);
+                    if (insertTransferError?.code === 'PGRST204' || insertTransferError?.message?.includes('referrer_')) {
+                        delete insertPayload.referrer_id;
+                        delete insertPayload.referrer_amount;
+                        const retryInsert = await supabase
+                            .from('payment_transfers')
+                            .insert(insertPayload);
+                        insertTransferError = retryInsert.error;
+                    }
                     if (insertTransferError) {
                         console.error('Transfer record insert failed:', insertTransferError);
                     }

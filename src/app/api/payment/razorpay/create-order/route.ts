@@ -268,7 +268,7 @@ export async function POST(req: Request) {
             .eq('booking_id', bookingId)
             .maybeSingle();
 
-        const { error: transferSaveError } = existingTransferRow?.id
+        let { error: transferSaveError } = existingTransferRow?.id
             ? await serviceClient
                 .from('payment_transfers')
                 .update(transferPayload)
@@ -276,6 +276,19 @@ export async function POST(req: Request) {
             : await serviceClient
                 .from('payment_transfers')
                 .insert(transferPayload);
+
+        if (transferSaveError?.code === 'PGRST204' || transferSaveError?.message?.includes('referrer_')) {
+            const { referrer_id: _rid, referrer_amount: _ramt, ...fallbackPayload } = transferPayload;
+            const retryRes = existingTransferRow?.id
+                ? await serviceClient
+                    .from('payment_transfers')
+                    .update(fallbackPayload)
+                    .eq('id', existingTransferRow.id)
+                : await serviceClient
+                    .from('payment_transfers')
+                    .insert(fallbackPayload);
+            transferSaveError = retryRes.error;
+        }
 
         if (transferSaveError) {
             console.error('[CreateOrder] Failed to persist payment_transfers:', transferSaveError);
