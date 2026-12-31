@@ -186,6 +186,7 @@ const BookingCard = ({ booking, onAction }: BookingCardProps) => {
       nights,
       totalAmount,
       isBulkBooking,
+      appliedDiscountPct,
       discountPct,
       amenitiesTotal,
       freeCancellationFee,
