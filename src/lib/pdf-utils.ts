@@ -141,12 +141,9 @@ export const generateInvoicePDF = async (t: Transaction) => {
   const nights = Math.max(1, safeNum(t.nights, 1));
 
   // Across StayCool: Guests are charged ZERO platform service fee.
-  // The full accommodation amount paid by guest is displayed under Accommodation Charges.
-  // If legacy data stored service_fee separately, recombine it into accommodation.
+  // Use rawBreakdown.accommodation directly without adding legacy service_fee onto it.
   const rawBaseAccommodation = safeNum(rawBreakdown.accommodation, 0) > 0
-    ? (safeNum(rawBreakdown.service_fee, 0) > 0
-        ? safeNum(rawBreakdown.accommodation) + safeNum(rawBreakdown.service_fee)
-        : safeNum(rawBreakdown.accommodation))
+    ? safeNum(rawBreakdown.accommodation)
     : originalTotal;
 
   const breakdown = {

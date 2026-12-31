@@ -355,13 +355,13 @@ const BookingCard = ({ booking, onAction }: BookingCardProps) => {
       const baseAccommodation = (hostPricing?.hostBaseAmount && hostPricing.hostBaseAmount > 0)
         ? hostPricing.hostBaseAmount
         : Math.round(Math.max(0, Number(booking.total_price || 0) - (hostPricing?.amenitiesTotal || 0) - (hostPricing?.freeCancellationFee || 0)) / (1.1 - (hostPricing?.discountPct || 0)));
-      const serviceFee = Math.round(baseAccommodation * 0.1);
+      const serviceFee = 0;
       const discountSavings = Math.round(baseAccommodation * (hostPricing?.discountPct || 0));
 
       const appliedDiscountPct = Math.round((hostPricing?.discountPct || 0) * 100);
       const computedBreakdown = {
         accommodation: baseAccommodation || 0,
-        service_fee: serviceFee || 0,
+        service_fee: 0,
         taxes: 0,
         discount: discountSavings,
         discountLabel: appliedDiscountPct > 0
