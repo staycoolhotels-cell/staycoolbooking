@@ -113,7 +113,10 @@ export function getBookingPaymentSummary(booking: any): BookingPaymentSummary {
     transferAmount > 0 &&
     transferAmount < totalBookingAmount - 1
   ) {
-    const paidPercentage = Math.round((transferAmount / totalBookingAmount) * 100);
+    const matchedTier = [30, 40, 50].find(
+      (pct) => Math.max(1, Math.round((totalBookingAmount * pct) / 100)) === transferAmount
+    );
+    const paidPercentage = matchedTier ?? Math.round((transferAmount / totalBookingAmount) * 100);
     const remainingCodAmount = Math.max(0, totalBookingAmount - transferAmount);
     return {
       isPartialCod: true,

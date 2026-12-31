@@ -6,6 +6,7 @@ import FinancialsList from './components/FinancialsList';
 import AdminPageHeader from '../components/AdminPageHeader';
 import { createAdminSupabaseClient } from '@/lib/admin-actions';
 import { getRefundPercentage, calculateRefundDistribution } from '@/lib/refund-policy';
+import { getBookingPaymentSummary } from '@/lib/payment-summary';
 
 const FinancialsPage = async () => {
   const cookieStore = await cookies();
@@ -230,6 +231,8 @@ const FinancialsPage = async () => {
       cancellation_policy: b.cancellation_policy || b.property?.cancellation_policy || 'Standard'
     };
 
+    const paymentSummary = getBookingPaymentSummary({ ...b, payment_transfers: transferMap[b.id] || null });
+
     return {
       id: b.id,
       transactionId: `TXN-${b.id.slice(0, 8).toUpperCase()}`,
@@ -261,6 +264,10 @@ const FinancialsPage = async () => {
       status: ((b.status === 'confirmed' || b.status === 'checked_in' || b.status === 'completed') ? 'completed' : 
               (b.status === 'refunded' ? 'refunded' : 'pending')) as 'pending' | 'completed' | 'failed' | 'refunded',
       paymentMethod: 'Razorpay',
+      paymentMode: paymentSummary.paymentMode,
+      paidPercentage: paymentSummary.paidPercentage,
+      paidOnlineAmount: paymentSummary.paidOnlineAmount,
+      remainingCodAmount: paymentSummary.remainingCodAmount,
       daysBeforeCheckIn: cancellationLead,
       appliedPolicy: appliedPolicy,
       refundPercentage: refundPercentage,

@@ -574,7 +574,7 @@ async function ensureAdminUserExists() {
  * Unified Login Function enforcing Strict Role Access.
  */
 export async function login(_prevState: string | undefined, formData: FormData) {
-  const email = formData.get('email') as string;
+  const email = ((formData.get('email') as string) || '').trim();
   const password = formData.get('password') as string;
   const requestedReturnTo = formData.get('returnTo') as string | null;
   const safeReturnTo = requestedReturnTo?.startsWith('/guest-booking-flow') ? requestedReturnTo : null;
@@ -583,12 +583,12 @@ export async function login(_prevState: string | undefined, formData: FormData) 
     return 'Email and password are required.';
   }
 
-  const rateLimitErr = await enforceAuthRateLimit('login', email.toLowerCase().trim());
+  const rateLimitErr = await enforceAuthRateLimit('login', email.toLowerCase());
   if (rateLimitErr) return rateLimitErr;
 
   // 1. SELF-HEAL: Only if .env credentials match
   const adminEmail = process.env.ADMIN_EMAIL;
-  if (adminEmail && email.toLowerCase().trim() === adminEmail.toLowerCase().trim()) {
+  if (adminEmail && email.toLowerCase() === adminEmail.toLowerCase().trim()) {
     console.log('Admin login attempt detected. Synchronizing auth user from .env...');
     await ensureAdminUserExists();
   }
@@ -602,7 +602,14 @@ export async function login(_prevState: string | undefined, formData: FormData) 
 
   if (error) {
     console.error('Login Error:', error.message);
-    return 'Invalid credentials';
+    const msg = error.message.toLowerCase();
+    if (msg.includes('email not confirmed')) {
+      return 'Your email is not confirmed yet. Please check your inbox or reset your password.';
+    }
+    if (msg.includes('too many') || msg.includes('rate limit')) {
+      return 'Too many login attempts. Please wait a minute and try again.';
+    }
+    return 'Invalid email or password.';
   }
 
   if (!data?.user) {

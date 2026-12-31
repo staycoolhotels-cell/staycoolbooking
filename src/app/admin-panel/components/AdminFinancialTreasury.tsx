@@ -9,6 +9,7 @@ import { generateInvoicePDF, exportTransactionsToPDF } from '@/lib/pdf-utils';
 import RealTimeInvoice from '@/components/common/RealTimeInvoice';
 import { supabase } from '@/lib/supabaseClient';
 import { calculateRefundDistribution } from '@/lib/refund-policy';
+import { getBookingPaymentSummary } from '@/lib/payment-summary';
 import {
   Dialog,
   DialogContent,
@@ -135,6 +136,8 @@ const AdminFinancialTreasury = ({ transactions = [] }: AdminFinancialTreasuryPro
               }
             }
 
+            const paymentSummary = getBookingPaymentSummary({ ...b, payment_transfers: transferMap[b.id] || null });
+
             return {
               id: b.id,
               transactionId: `TXN-${String(b.id).slice(0, 8).toUpperCase()}`,
@@ -162,6 +165,10 @@ const AdminFinancialTreasury = ({ transactions = [] }: AdminFinancialTreasuryPro
               checkOut,
               nights,
               paymentMethod: 'Razorpay',
+              paymentMode: paymentSummary.paymentMode,
+              paidPercentage: paymentSummary.paidPercentage,
+              paidOnlineAmount: paymentSummary.paidOnlineAmount,
+              remainingCodAmount: paymentSummary.remainingCodAmount,
               daysBeforeCheckIn,
               appliedPolicy,
               refundPercentage,
@@ -392,10 +399,19 @@ const AdminFinancialTreasury = ({ transactions = [] }: AdminFinancialTreasuryPro
                       >
                         <div className="min-w-0 flex-1">
                           <p className="font-bold text-zinc-300 text-sm truncate">INV-{t.id.split('-')[0].toUpperCase()}</p>
-                          <div className="flex items-center gap-2 mt-1">
+                          <div className="flex items-center gap-2 mt-1 flex-wrap">
                             <span className="text-[10px] font-bold text-zinc-500 uppercase">{t.propertyName}</span>
                             <span className="w-1 h-1 rounded-full bg-zinc-700" />
                             <span className="text-[10px] text-zinc-600 font-medium">{t.date}</span>
+                            <span className={`px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider border ${
+                              t.paymentMode === 'partial_cod' && (t.remainingCodAmount || 0) > 0
+                                ? 'bg-sky-500/15 text-sky-300 border-sky-500/30'
+                                : 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                            }`}>
+                              {t.paymentMode === 'partial_cod' && (t.remainingCodAmount || 0) > 0
+                                ? `Partial COD (${t.paidPercentage || 30}%)`
+                                : 'Full (100%)'}
+                            </span>
                           </div>
                         </div>
                          <div className="flex items-center gap-2">

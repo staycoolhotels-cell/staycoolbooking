@@ -7,6 +7,7 @@ import { getUsersData, syncAndFetchUsers, getAdminThreads } from '@/lib/admin-ac
 import { createAdminSupabaseClient } from '@/lib/admin-actions';
 import { Suspense } from 'react';
 import { getRefundPercentage, calculateRefundDistribution } from '@/lib/refund-policy';
+import { getBookingPaymentSummary } from '@/lib/payment-summary';
 import { autoProcessCheckedInBookings } from '@/lib/booking-actions';
 
 export const metadata: Metadata = {
@@ -243,6 +244,8 @@ export default async function AdminPanelPage() {
       cancellation_policy: b.cancellation_policy || b.property?.cancellation_policy || 'Standard'
     };
 
+    const paymentSummary = getBookingPaymentSummary({ ...b, payment_transfers: transferMap[b.id] || null });
+
     return {
       id: b.id,
       transactionId: `TXN-${b.id.slice(0, 8).toUpperCase()}`,
@@ -289,6 +292,10 @@ export default async function AdminPanelPage() {
       status: (b.status === 'confirmed' || b.status === 'checked_in' || b.status === 'completed') ? 'completed' : 
               (b.status === 'refunded' ? 'refunded' : 'pending'),
       paymentMethod: 'Razorpay',
+      paymentMode: paymentSummary.paymentMode,
+      paidPercentage: paymentSummary.paidPercentage,
+      paidOnlineAmount: paymentSummary.paidOnlineAmount,
+      remainingCodAmount: paymentSummary.remainingCodAmount,
       room_type: roomType,
       checkIn,
       checkOut,
