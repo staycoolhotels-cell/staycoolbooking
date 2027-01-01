@@ -222,12 +222,12 @@ export default async function AdminPanelPage() {
 
     if (baseAccommodationFromRoomType > 0) {
       baseAccommodation = baseAccommodationFromRoomType;
-      calculatedServiceFee = Math.round(baseAccommodation * 0.1);
+      calculatedServiceFee = 0;
       discountSavings = Math.round(baseAccommodation * discountPct);
     } else {
       const accommodationAndFee = Math.max(0, amount - amenitiesTotal - freeCancellationFee);
-      baseAccommodation = Math.round(accommodationAndFee / (1.1 - discountPct));
-      calculatedServiceFee = Math.round(baseAccommodation * 0.1);
+      baseAccommodation = discountPct < 1 ? Math.round(accommodationAndFee / (1 - discountPct)) : accommodationAndFee;
+      calculatedServiceFee = 0;
       discountSavings = Math.round(baseAccommodation * discountPct);
     }
 

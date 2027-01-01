@@ -27,16 +27,14 @@ const RealTimeInvoice = ({ transaction, onClose }: RealTimeInvoiceProps) => {
     return isNaN(n) ? fallback : n;
   };
 
-  // For Guest Invoice: Guest service fee is 0. Accommodation is the full booking payment.
+  // For Guest/Admin Invoice: Guest service fee is 0. Use rawBreakdown.accommodation directly.
   const guestBaseAccommodation = safeNum(rawBreakdown.accommodation, 0) > 0
-    ? (safeNum(rawBreakdown.service_fee, 0) > 0
-        ? safeNum(rawBreakdown.accommodation) + safeNum(rawBreakdown.service_fee)
-        : safeNum(rawBreakdown.accommodation))
+    ? safeNum(rawBreakdown.accommodation)
     : originalTotal;
 
   const breakdown = {
     accommodation: isGuestInvoice ? (guestBaseAccommodation || originalTotal) : (rawBreakdown.accommodation || originalTotal),
-    service_fee: isGuestInvoice ? 0 : (rawBreakdown.service_fee || 0),
+    service_fee: 0,
     taxes: rawBreakdown.taxes || 0,
     discount: rawBreakdown.discount || 0,
     discountLabel: typeof rawBreakdown.discountLabel === 'string' && rawBreakdown.discountLabel ? rawBreakdown.discountLabel : 'Discount Savings',
