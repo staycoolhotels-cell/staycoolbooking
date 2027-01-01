@@ -479,6 +479,7 @@ const GuestDetailsModal: React.FC<GuestDetailsModalProps> = ({ userId, isOpen, o
 
                     {/* Partial COD Info (if applicable) */}
                     {pricing.paymentSummary.isPartialCod && (
+                      <>
                       <div className="flex items-center justify-between gap-3 text-sm font-semibold pt-2 border-t border-white/5">
                         <div className="flex flex-col">
                           <span className="text-sky-400">Partial COD ({pricing.paymentSummary.paidPercentage}% Paid Online)</span>
@@ -490,6 +491,16 @@ const GuestDetailsModal: React.FC<GuestDetailsModalProps> = ({ userId, isOpen, o
                           ₹{pricing.paymentSummary.paidOnlineAmount.toLocaleString('en-IN')}.00
                         </span>
                       </div>
+                      <div className="flex items-center justify-between gap-3 text-sm sm:text-base font-semibold pt-2 border-t border-white/5">
+                        <div className="flex flex-col">
+                          <span className="text-amber-400">COD Due (Collect at Check-in)</span>
+                          <span className="text-xs text-zinc-500 font-normal">Remaining balance payable by guest at property</span>
+                        </div>
+                        <span className="font-bold text-amber-400 text-sm sm:text-base">
+                          ₹{pricing.paymentSummary.remainingCodAmount.toLocaleString('en-IN')}.00
+                        </span>
+                      </div>
+                    </>
                     )}
 
                     {/* Exclusive Upgrades if any */}
