@@ -128,8 +128,11 @@ export async function POST(req: Request) {
                     ? await supabase.from('users').select('referred_by, referral_commissions_remaining').eq('id', hostId).single()
                     : { data: null };
                 const commissionRate = hostProfile?.referred_by && (hostProfile.referral_commissions_remaining || 0) > 0 ? 5 : 10;
-                const hostPayout = Number((amount * (1 - commissionRate / 100)).toFixed(2));
-                const platformFee = Number((amount - hostPayout).toFixed(2));
+                const fullBookingTotal = Number(booking.total_price) || amount;
+                const isPartialCod = amount < fullBookingTotal - 1;
+                const commissionBase = isPartialCod ? fullBookingTotal : amount;
+                const platformFee = Math.min(amount, Math.round(commissionBase * (commissionRate / 100)));
+                const hostPayout = Math.max(0, Number((amount - platformFee).toFixed(2)));
 
                 // If transfer was not present, insert it now with actual paid amount & host/platform breakdown
                 if (!existingTransfer && hostId) {

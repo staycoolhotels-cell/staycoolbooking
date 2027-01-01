@@ -92,12 +92,14 @@ export async function POST(req: Request) {
         const commissionValue = referralActive ? 5 : 10;
         // Zero commission from guest. Commission is deducted solely from Host payout.
         const guestServiceFee = 0;
-        const hostGross = totalAmount; // Full amount paid by guest
-        const hostCommission = Number((hostGross * (commissionValue / 100)).toFixed(2));
-        const hostAmount = Number((hostGross - hostCommission).toFixed(2));
-        const referrerCommission = referralActive ? Number((hostGross * 0.05).toFixed(2)) : 0;
+        const hostGross = totalAmount; // Full amount paid online by guest
+        const commissionBase = isPartialCod ? fullBookingAmount : hostGross;
+        const totalCommission = Math.min(hostGross, Math.round(commissionBase * (commissionValue / 100)));
+        const referrerCommission = referralActive ? Math.min(totalCommission, Math.round(commissionBase * 0.05)) : 0;
+        const hostCommission = totalCommission;
+        const hostAmount = Math.max(0, Number((hostGross - hostCommission).toFixed(2)));
         const referrerId = referralActive ? (hostProfile?.referred_by || null) : null;
-        const adminCommission = Number((totalAmount - hostAmount - referrerCommission).toFixed(2));
+        const adminCommission = Math.max(0, Number((totalAmount - hostAmount - referrerCommission).toFixed(2)));
         const commissionType = 'percentage';
 
         // ─────────────────────────────────────────────

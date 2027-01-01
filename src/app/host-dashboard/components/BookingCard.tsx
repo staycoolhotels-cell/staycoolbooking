@@ -158,10 +158,13 @@ const BookingCard = ({ booking, onAction }: BookingCardProps) => {
       ? Math.max(0, totalAmount - amenitiesTotal - freeCancellationFee)
       : Math.max(0, baseAccommodation - Math.round(baseAccommodation * discountPct));
     const hostBaseAmount = baseAccommodation;
+    const commissionBase = discountedAccommodation + amenitiesTotal;
     const hostGrossAmount = cardPaymentSummary.isPartialCod
       ? cardPaymentSummary.paidOnlineAmount
-      : (discountedAccommodation + amenitiesTotal);
-    const hostCommission = Math.round(hostGrossAmount * 0.10);
+      : commissionBase;
+    const hostCommission = cardPaymentSummary.isPartialCod
+      ? Math.min(hostGrossAmount, Math.round(commissionBase * 0.10))
+      : Math.round(hostGrossAmount * 0.10);
     const hostPayout = Math.max(0, hostGrossAmount - hostCommission);
 
     let hostPenaltyShare = 0;

@@ -66,10 +66,13 @@ const computePricing = (booking?: Booking) => {
   const discountLabel = discountInfo ? discountInfo.label : (appliedDiscountPct > 0 ? `Discount (${appliedDiscountPct}% OFF)` : '');
   const paymentSummary = getBookingPaymentSummary(booking);
 
+  const commissionBase = discountedAccommodation + amenitiesTotal;
   const hostGrossAmount = paymentSummary.isPartialCod
     ? paymentSummary.paidOnlineAmount
-    : (discountedAccommodation + amenitiesTotal);
-  const hostCommission = Math.round(hostGrossAmount * 0.10);
+    : commissionBase;
+  const hostCommission = paymentSummary.isPartialCod
+    ? Math.min(hostGrossAmount, Math.round(commissionBase * 0.10))
+    : Math.round(hostGrossAmount * 0.10);
   const hostEarnings = Math.max(0, hostGrossAmount - hostCommission);
 
   let refundInfo = null;
