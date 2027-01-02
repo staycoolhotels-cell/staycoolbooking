@@ -677,8 +677,9 @@ const HostDashboardInteractive = ({
         setUnreadNotifications(json.unreadNotifications ?? 0);
         setUnreadMessages(json.guestUnreadCount ?? 0);
         setAdminUnreadMessages(json.adminUnreadCount ?? 0);
-        if (typeof json.pendingBookingsCount === 'number' && activeTab !== 'bookings') {
-          setUnreadBookings((prev) => Math.max(prev, json.pendingBookingsCount));
+        const totalNewBookings = (json.unreadBookingAlertsCount ?? 0) + (json.pendingBookingsCount ?? 0);
+        if (activeTab !== 'bookings') {
+          setUnreadBookings((prev) => Math.max(prev, totalNewBookings));
         }
       } catch {
         // Ignore transient network errors
@@ -711,11 +712,13 @@ const HostDashboardInteractive = ({
     const bookingChannel = supabase
       .channel('host-unread-bookings')
       .on('postgres_changes', {
-        event: 'INSERT',
+        event: '*',
         schema: 'public',
         table: 'bookings',
-      }, () => {
-        setUnreadBookings((prev) => prev + 1);
+      }, (payload: any) => {
+        if (payload?.eventType === 'INSERT' || (payload?.eventType === 'UPDATE' && payload?.new?.status === 'confirmed' && payload?.old?.status !== 'confirmed')) {
+          setUnreadBookings((prev) => prev + 1);
+        }
       })
       .subscribe();
 
@@ -736,7 +739,19 @@ const HostDashboardInteractive = ({
       const t = setTimeout(() => setAdminUnreadMessages(0), 800);
       return () => clearTimeout(t);
     } else if (activeTab === 'bookings') {
-      const t = setTimeout(() => setUnreadBookings(0), 800);
+      const t = setTimeout(async () => {
+        setUnreadBookings(0);
+        try {
+          await supabase
+            .from('notifications')
+            .update({ is_read: true })
+            .eq('user_id', hostData.id)
+            .eq('type', 'booking')
+            .eq('is_read', false);
+        } catch {
+          // Non-fatal
+        }
+      }, 800);
       return () => clearTimeout(t);
     }
   }, [activeTab]);
@@ -1344,7 +1359,11 @@ const HostDashboardInteractive = ({
                   )}
                 </span>
                 {/* New activity indicator for notifications and unread conversations. */}
-                {hasUnreadActivity(item.id) && activeTab !== item.id && (
+                {item.id === 'bookings' && unreadBookings > 0 && activeTab !== 'bookings' ? (
+                  <span className="ml-auto px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[10px] font-black uppercase tracking-wider animate-pulse shrink-0">
+                    {unreadBookings} New
+                  </span>
+                ) : hasUnreadActivity(item.id) && activeTab !== item.id && (
                   <span className="relative flex h-2.5 w-2.5 ml-1 shrink-0">
                     <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75" />
                     <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-red-500 shadow-[0_0_6px_rgba(239,68,68,0.8)]" />
@@ -1379,6 +1398,43 @@ const HostDashboardInteractive = ({
         <div className="absolute top-0 right-0 w-[40vw] h-[40vw] bg-sky-500/5 rounded-full blur-[120px] pointer-events-none" />
 
         <div className="px-4 sm:px-6 lg:px-10 py-6 md:py-8">
+          {/* New Booking Alert Banner */}
+          {unreadBookings > 0 && activeTab !== 'bookings' && (
+            <div className="mb-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 rounded-2xl border border-emerald-500/35 bg-gradient-to-r from-emerald-500/15 via-emerald-500/5 to-transparent p-4 text-emerald-200 shadow-xl backdrop-blur-md">
+              <div className="flex items-center gap-3">
+                <div className="p-2.5 rounded-xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 shrink-0 animate-pulse">
+                  <CalendarCheck className="h-5 w-5" />
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <p className="text-sm font-bold text-white">
+                      {unreadBookings === 1 ? 'New Booking Received!' : `${unreadBookings} New Bookings Received!`}
+                    </p>
+                    <span className="text-[10px] uppercase font-black tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/25 text-emerald-300 border border-emerald-400/40">
+                      New
+                    </span>
+                  </div>
+                  <p className="text-xs text-zinc-300 mt-0.5">
+                    A guest has booked your property. Open Reserve &amp; Bookings to view full details.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setUnreadBookings(0);
+                  setActiveTab('bookings');
+                  const newParams = new URLSearchParams(searchParams.toString());
+                  newParams.set('tab', 'bookings');
+                  router.push(`?${newParams.toString()}`, { scroll: false });
+                }}
+                className="shrink-0 px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black text-xs font-black uppercase tracking-wider transition-all active:scale-95"
+              >
+                View Bookings →
+              </button>
+            </div>
+          )}
+
           {/* Non-blocking Banking & KYC Setup Reminder Banner */}
           {kycStatus !== 'activated' && activeTab !== 'banking-details' && (
             <div className="mb-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 rounded-2xl border border-amber-500/25 bg-gradient-to-r from-amber-500/10 via-amber-500/5 to-transparent p-4 text-amber-200 shadow-xl backdrop-blur-md">

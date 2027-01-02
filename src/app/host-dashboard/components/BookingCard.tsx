@@ -465,8 +465,13 @@ const BookingCard = ({ booking, onAction }: BookingCardProps) => {
     ? `#${(booking as any).booking_code}`
     : `#BK${booking.id.slice(0, 5).toUpperCase()}`;
 
+  const isNewBooking =
+    booking.status === 'confirmed' &&
+    !!booking.created_at &&
+    Date.now() - new Date(booking.created_at).getTime() < 24 * 60 * 60 * 1000;
+
   return (
-    <div className={`relative group overflow-hidden bg-[#0d101c] backdrop-blur-2xl border ${statusStyles.border} rounded-[1.8rem] md:rounded-[2.2rem] p-3.5 sm:p-6 shadow-[0_14px_40px_rgba(0,0,0,0.85)] hover:shadow-[0_20px_50px_rgba(0,0,0,0.95)] transition-all duration-300`}>
+    <div className={`relative group overflow-hidden bg-[#0d101c] backdrop-blur-2xl border ${isNewBooking ? 'border-emerald-400/50 shadow-[0_14px_45px_rgba(16,185,129,0.18)]' : `${statusStyles.border} shadow-[0_14px_40px_rgba(0,0,0,0.85)]`} rounded-[1.8rem] md:rounded-[2.2rem] p-3.5 sm:p-6 hover:shadow-[0_20px_50px_rgba(0,0,0,0.95)] transition-all duration-300`}>
 
       {/* Top Status Glow Bar */}
       <div className={`absolute top-0 left-0 right-0 h-[3px] bg-gradient-to-r ${statusStyles.glow} opacity-80 group-hover:opacity-100 transition-opacity duration-500`} />
@@ -474,9 +479,16 @@ const BookingCard = ({ booking, onAction }: BookingCardProps) => {
       <div className="relative z-10 space-y-4">
         {/* 1. Top Bar: Booking ID & Status Badges */}
         <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-white/5">
-          <span className="px-2.5 sm:px-3 py-1 bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 font-bold rounded-lg text-xs md:text-sm tracking-wider shrink-0">
-            {bookingCode}
-          </span>
+          <div className="flex items-center gap-2 shrink-0">
+            <span className="px-2.5 sm:px-3 py-1 bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 font-bold rounded-lg text-xs md:text-sm tracking-wider">
+              {bookingCode}
+            </span>
+            {isNewBooking && (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[10px] font-black uppercase tracking-wider animate-pulse">
+                New
+              </span>
+            )}
+          </div>
 
           <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 justify-end">
             {/* Booking Status */}

@@ -26,11 +26,17 @@ export async function GET() {
 
     const serviceClient = createServiceClient();
 
-    const [notifRes, msgCounts, hostPropsRes] = await Promise.all([
+    const [notifRes, bookingNotifRes, msgCounts, hostPropsRes] = await Promise.all([
       serviceClient
         .from('notifications')
         .select('id', { count: 'exact', head: true })
         .eq('user_id', user.id)
+        .eq('is_read', false),
+      serviceClient
+        .from('notifications')
+        .select('id', { count: 'exact', head: true })
+        .eq('user_id', user.id)
+        .eq('type', 'booking')
         .eq('is_read', false),
       getUnreadCounts(user.id),
       serviceClient
@@ -40,18 +46,33 @@ export async function GET() {
     ]);
 
     let pendingBookingsCount = 0;
+    let recentConfirmedCount = 0;
     const propIds = (hostPropsRes.data || []).map((p: any) => p.id).filter(Boolean);
     if (propIds.length > 0) {
-      const { count } = await serviceClient
-        .from('bookings')
-        .select('id', { count: 'exact', head: true })
-        .in('property_id', propIds)
-        .eq('status', 'pending');
-      pendingBookingsCount = count ?? 0;
+      const yesterdayIso = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+      const [pendingRes, recentRes] = await Promise.all([
+        serviceClient
+          .from('bookings')
+          .select('id', { count: 'exact', head: true })
+          .in('property_id', propIds)
+          .eq('status', 'pending'),
+        serviceClient
+          .from('bookings')
+          .select('id', { count: 'exact', head: true })
+          .in('property_id', propIds)
+          .eq('status', 'confirmed')
+          .gte('created_at', yesterdayIso),
+      ]);
+      pendingBookingsCount = pendingRes.count ?? 0;
+      recentConfirmedCount = recentRes.count ?? 0;
     }
+
+    const unreadBookingAlertsCount = bookingNotifRes.count ?? 0;
 
     return NextResponse.json({
       unreadNotifications: notifRes.count ?? 0,
+      unreadBookingAlertsCount,
+      recentConfirmedCount,
       guestUnreadCount: msgCounts.guestUnreadCount,
       adminUnreadCount: msgCounts.adminUnreadCount,
       pendingBookingsCount,

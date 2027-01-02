@@ -21,6 +21,7 @@ const Header = () => {
   const [referralCode, setReferralCode] = useState<string | null>(null);
   const [copiedReferral, setCopiedReferral] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [hostNewBookingsCount, setHostNewBookingsCount] = useState(0);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const pathname = usePathname();
@@ -178,6 +179,33 @@ const Header = () => {
   const isAuthenticated = !!user?.id || !!storeUser?.id || isHostDashboard || isUserProfile;
   const role = effectiveRole;
 
+  // Show new booking alert badge on Host Panel link when logged in as host
+  useEffect(() => {
+    if (!isAuthenticated || role !== 'host') {
+      setHostNewBookingsCount(0);
+      return;
+    }
+    let mounted = true;
+    const loadHostBadge = async () => {
+      try {
+        const res = await fetch('/api/host/unread-summary', { cache: 'no-store' });
+        if (!res.ok) return;
+        const json = await res.json();
+        if (mounted) {
+          setHostNewBookingsCount((json.unreadBookingAlertsCount ?? 0) + (json.pendingBookingsCount ?? 0));
+        }
+      } catch {
+        // Ignore transient fetch errors
+      }
+    };
+    loadHostBadge();
+    const timer = setInterval(loadHostBadge, 30000);
+    return () => {
+      mounted = false;
+      clearInterval(timer);
+    };
+  }, [isAuthenticated, role, pathname]);
+
   const displayName =
     userProfile?.name ||
     storeUser?.name ||
@@ -246,7 +274,7 @@ const Header = () => {
                   ? pathname === '/' || pathname === '/homepage'
                   : pathname === link.path;
               return (
-                <Link key={link.path} href={link.path} className="relative group py-2">
+                <Link key={link.path} href={link.path} className="relative group py-2 flex items-center gap-1.5">
                   <motion.span
                     initial={{ opacity: 0, y: -10 }}
                     animate={{ opacity: 1, y: 0 }}
@@ -257,6 +285,11 @@ const Header = () => {
                   >
                     {link.name}
                   </motion.span>
+                  {link.path === '/host-dashboard' && hostNewBookingsCount > 0 && (
+                    <span className="inline-flex items-center justify-center px-1.5 py-0.5 rounded-full bg-emerald-500 text-black text-[9px] font-black leading-none animate-pulse shadow-[0_0_10px_rgba(16,185,129,0.7)]">
+                      {hostNewBookingsCount}
+                    </span>
+                  )}
 
                   {/* Liquid Underline Animation */}
                   <motion.div
@@ -286,13 +319,18 @@ const Header = () => {
             ) : (
               <Link
                 href={role === 'host' ? "/host-dashboard" : role === 'admin' ? "/admin-panel" : "/user-profile"}
-                className={`text-xs font-black uppercase tracking-[0.2em] transition-all py-2.5 px-4 rounded-full hover:bg-white/5 cursor-pointer ${
+                className={`relative inline-flex items-center gap-2 text-xs font-black uppercase tracking-[0.2em] transition-all py-2.5 px-4 rounded-full hover:bg-white/5 cursor-pointer ${
                   (role === 'host' && isHostDashboard) || (role === 'admin' && isAdminPanel)
                     ? 'text-[#0ea5e9] bg-sky-500/10 border border-sky-500/30'
                     : 'text-white/70 hover:text-[#0ea5e9]'
                 }`}
               >
-                {role === 'host' ? 'Host Dashboard' : role === 'admin' ? 'Admin Dashboard' : 'My Account'}
+                <span>{role === 'host' ? 'Host Dashboard' : role === 'admin' ? 'Admin Dashboard' : 'My Account'}</span>
+                {role === 'host' && hostNewBookingsCount > 0 && (
+                  <span className="px-1.5 py-0.5 rounded-full bg-emerald-500 text-black text-[9px] font-black leading-none animate-pulse">
+                    {hostNewBookingsCount}
+                  </span>
+                )}
               </Link>
             )}
 
